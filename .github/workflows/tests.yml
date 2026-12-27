@@ -1,0 +1,16 @@
+# tests.yml - runs ./test.sh on every push, if the project is hosted on GitHub.
+#
+# Uses secrets.yaml.example, so the firmware built here contains no real passwords. It
+# is thrown away: never upload firmware as an artifact or release from here.
+name: Tests
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - run: ./test.sh --coverage
+      - run: ./test.sh

@@ -1,0 +1,36 @@
+# ebl-current.yaml - probe 2: current through the shunt inside the EBL.
+#
+# INA226: IN+ to plug pin 3 (battery side), IN- to pin 4 (consumer side), each through
+# its own small fuse. The shunt is in the plus line, which the INA226 allows (36 V).
+#
+# This is NOT the total battery current: devices wired straight to the battery, which
+# may include the MPPT, Orion and Phoenix, do not pass through the EBL.
+
+substitutions:
+  # TODO(survey): shunt resistance in milliohm = mV between pins 3 and 4 divided by the
+  # current of a clamp meter. While it is 0, the panel shows a fault and no number.
+  shunt_mohm: "0"
+
+sensor:
+  - platform: ina226
+    id: shunt_monitor
+    i2c_id: sensor_bus
+    address: 0x40
+    adc_averaging: 64  # smooths the ripple of the charger
+    update_interval: never
+    shunt_voltage:
+      id: ebl_current
+      unit_of_measurement: A
+      accuracy_decimals: 2
+      filters:
+        # x is in volts, positive when pin 3 is higher than pin 4 = discharging.
+        - lambda: return camper::shunt_current(x * 1000.0f, ${shunt_mohm});
+
+camper_io:
+  probes:
+    - number: 2
+      name: EBL current
+      schedule: fast
+      poll: [shunt_monitor]
+      channels:
+        - {name: EBL current, quantity: current, min: -100, max: 100, sensor: ebl_current}

@@ -1,0 +1,20 @@
+# waste-tank.yaml - probe 5: waste water, CBE SS/P probe with two screws.
+#
+# Wired like one rod of fresh-tank.yaml. It only knows "full" and "not full".
+
+sensor:
+  - {platform: adc, id: waste_rod, pin: GPIO7, attenuation: 12db, update_interval: never}
+
+camper_io:
+  probes:
+    - id: waste_tank
+      number: 5
+      name: Waste water
+      schedule: tank
+      channels:
+        - {name: Waste full, quantity: contact, role: waste_full, min: 0, max: 1, on_home: true}
+  rod_tanks:
+    - probe: waste_tank
+      common_pin: GPIO40
+      drive_pin: GPIO41
+      rods: [waste_rod]

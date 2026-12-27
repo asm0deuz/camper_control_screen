@@ -1,0 +1,23 @@
+# network.yaml - Wi-Fi, Bluetooth receiver and internet time of the I/O node.
+#
+# The camper only makes outgoing connections. Do not add `api:`, `web_server:`,
+# `captive_portal:` or a Wi-Fi `ap:`: each of them lets others connect to it.
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+  power_save_mode: LIGHT
+  reboot_timeout: 0s  # keep measuring without Wi-Fi; the default restarts every 15 min
+
+# Receive only. camper_io starts a scan at the interval of Settings > Power and stops
+# doing so when no Bluetooth probe is enabled.
+esp32_ble_tracker:
+  scan_parameters:
+    continuous: false
+    active: false  # never transmit; the devices send what we need by themselves
+    duration: 10s  # TODO(survey): confirm that all four devices are caught
+
+time:
+  - platform: sntp
+    id: internet_time
+    timezone: UTC  # the panel converts to local time itself, see local_time.h

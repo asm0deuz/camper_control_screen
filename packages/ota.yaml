@@ -1,0 +1,31 @@
+# ota.yaml - firmware updates of the I/O node. How to publish one: docs/updating.md.
+#
+# The firmware contains passwords and keys: the address in secrets.yaml must be
+# private (user and password in the URL) and must never be a public GitHub release.
+
+http_request:
+  id: downloader
+  verify_ssl: true
+  timeout: 15s         # slow mobile connections
+  buffer_size_rx: 2048
+
+ota:
+  # Normal way: the camper downloads the file itself.
+  - platform: http_request
+    id: download_ota
+  # Development only. camper_upload holds this back at every start, so its port
+  # stays closed until "Development upload" is pressed on the panel, and then for 10 min.
+  - platform: esphome
+    id: dev_upload
+    password: !secret dev_upload_password
+
+camper_upload:
+  ota_id: dev_upload
+
+update:
+  - platform: http_request
+    id: firmware_update
+    http_request_id: downloader
+    ota_id: download_ota
+    source: !secret update_url_io
+    update_interval: never  # camper_io checks once a day and on request

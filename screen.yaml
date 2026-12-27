@@ -1,0 +1,19 @@
+# screen.yaml - the touch screen (Waveshare ESP32-S3-Touch-LCD-4).
+#
+# Shows what the I/O node (io-node.yaml) knows and sends it commands over RS485.
+# It sleeps when nobody uses it, so nothing that must keep running belongs here.
+
+substitutions:
+  node_name: camper-screen
+  build_name: camper-screen
+  version: "0.1.0"  # raise at every release: updates compare this number
+
+packages:
+  # Choose the file for the revision printed on the board. V1 to V3: board-v3.yaml.
+  # TODO(survey): confirm the revision of the board that was delivered.
+  board: !include packages/board-v4.yaml
+  common: !include packages/screen-common.yaml
+
+external_components:
+  - source: {type: local, path: components}
+    components: [camper_core, camper_ui, camper_screen, camper_upload]

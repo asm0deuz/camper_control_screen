@@ -1,0 +1,51 @@
+# dashboard.yaml - Home Assistant page of the camper. How to install: docs/phone-access.md.
+# View only: the camper accepts no commands, so there are no buttons here.
+title: Camper
+views:
+  - title: Camper
+    path: camper
+    icon: mdi:rv-truck
+    cards:
+      - type: entities
+        title: Warnings
+        entities:
+          - binary_sensor.camper_leisure_battery_low
+          - binary_sensor.camper_waste_water_tank_full
+          - binary_sensor.camper_gas_low
+          - binary_sensor.camper_frost_outside
+          - binary_sensor.camper_12v_main
+          - input_boolean.camper_parked
+      - type: glance
+        title: Now
+        columns: 3
+        entities:
+          - entity: sensor.camper_batteries_leisure
+            name: Leisure
+          - entity: sensor.camper_batteries_starter
+            name: Starter
+          - entity: sensor.camper_solar_mppt_solar_power
+            name: Solar
+          - entity: sensor.camper_fresh_water_fresh_water
+            name: Water
+          - entity: sensor.camper_gas_gas
+            name: Gas
+          - entity: sensor.camper_temperatures_inside
+            name: Inside
+      - type: history-graph
+        title: Leisure battery
+        hours_to_show: 48
+        entities:
+          - entity: sensor.camper_batteries_leisure
+      - type: statistics-graph
+        title: Solar production per day
+        chart_type: bar
+        period: day
+        days_to_show: 31
+        stat_types: [change]
+        entities:
+          - sensor.camper_solar_mppt_yield_today
+      - type: map
+        title: Location
+        entities:
+          - device_tracker.camper_location
+        hours_to_show: 48

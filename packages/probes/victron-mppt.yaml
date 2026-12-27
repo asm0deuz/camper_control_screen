@@ -1,0 +1,29 @@
+# victron-mppt.yaml - probe 8: SmartSolar MPPT solar charger, by Bluetooth.
+#
+# Address and key: VictronConnect > device > Settings > Product info > Instant
+# readout. No data arrives while a phone is connected to the device.
+
+packages:
+  victron: !include victron-common.yaml
+
+victron_ble:
+  - {id: mppt, mac_address: !secret mppt_mac, bindkey: !secret mppt_key}
+
+sensor:
+  - {platform: victron_ble, victron_ble_id: mppt, id: mppt_power, type: PV_POWER}
+  - {platform: victron_ble, victron_ble_id: mppt, id: mppt_yield, type: YIELD_TODAY}
+  - {platform: victron_ble, victron_ble_id: mppt, id: mppt_voltage, type: BATTERY_VOLTAGE}
+  - {platform: victron_ble, victron_ble_id: mppt, id: mppt_current, type: BATTERY_CURRENT}
+  - {platform: victron_ble, victron_ble_id: mppt, id: mppt_state, type: DEVICE_STATE}
+
+camper_io:
+  probes:
+    - number: 8
+      name: Solar MPPT
+      schedule: bluetooth
+      channels:
+        - {name: Solar power, quantity: power, role: solar_power, min: 0, max: 2000, on_home: true, sensor: mppt_power}
+        - {name: Yield today, quantity: energy, role: solar_yield_today, min: 0, max: 50, sensor: mppt_yield}
+        - {name: Voltage, quantity: voltage, min: 0, max: 70, sensor: mppt_voltage}
+        - {name: Current, quantity: current, min: -10, max: 100, sensor: mppt_current}
+        - {name: State, quantity: state, min: 0, max: 255, history: false, sensor: mppt_state}

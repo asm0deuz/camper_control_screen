@@ -1,0 +1,27 @@
+# mopeka.yaml - probe 7: gas level from a Mopeka sensor under the bottle.
+#
+# TODO(survey): this file is for the Pro Check, which is calibrated for propane only.
+# For the Standard Check use platform `mopeka_std_check` with `propane_butane_mix`.
+
+substitutions:
+  # TODO(survey): height of the gas when the bottle is full and empty.
+  gas_full: 254mm
+  gas_empty: 38mm
+
+sensor:
+  - platform: mopeka_pro_check
+    mac_address: !secret mopeka_mac
+    tank_type: CUSTOM
+    custom_distance_full: ${gas_full}
+    custom_distance_empty: ${gas_empty}
+    level: {id: gas_level}
+    battery_level: {id: gas_battery}
+
+camper_io:
+  probes:
+    - number: 7
+      name: Gas
+      schedule: bluetooth
+      channels:
+        - {name: Gas, quantity: level, role: gas_level, min: 0, max: 100, on_home: true, sensor: gas_level}
+        - {name: Sensor battery, quantity: level, min: 0, max: 100, history: false, sensor: gas_battery}

@@ -1,0 +1,47 @@
+# temperature.yaml - probe 3: the two existing resistive temperature probes.
+#
+# Each probe sits between an ADS1115 input and minus, with a 10 kOhm resistor from
+# that input to 3.3 V. If the old probes turn out to be unusable, replace the two
+# sensors below by `dallas_temp` ones (DS18B20) and keep the camper_io part.
+
+substitutions:
+  temperature_fixed_ohm: "10000"
+  # TODO(survey): resistance of the real probes at three known temperatures. These
+  # values are those of a common 10 k NTC and only a placeholder.
+  temperature_points: "{{{0.0f, 33600.0f}, {25.0f, 10000.0f}, {40.0f, 5300.0f}}}"
+
+sensor:
+  - platform: ads1115
+    id: inside_temperature
+    ads1115_id: adc_board
+    multiplexer: A2_GND
+    gain: 4.096
+    sample_rate: 128
+    update_interval: never
+    unit_of_measurement: °C
+    filters: &resistance_to_temperature
+      - lambda: |-
+          // An open or shorted wire gives no resistance, and so a fault on the panel.
+          static const camper::TemperatureCurve curve(
+              std::array<camper::TemperatureCurve::Point, 3>${temperature_points});
+          const auto ohm = camper::sensor_resistance(x, 3.3f, ${temperature_fixed_ohm});
+          return ohm ? curve.celsius(*ohm) : NAN;
+  - platform: ads1115
+    id: outside_temperature
+    ads1115_id: adc_board
+    multiplexer: A3_GND
+    gain: 4.096
+    sample_rate: 128
+    update_interval: never
+    unit_of_measurement: °C
+    filters: *resistance_to_temperature
+
+camper_io:
+  probes:
+    - number: 3
+      name: Temperatures
+      schedule: fast
+      poll: [inside_temperature, outside_temperature]
+      channels:
+        - {name: Inside, quantity: temperature, role: inside_temperature, min: -40, max: 80, on_home: true, sensor: inside_temperature}
+        - {name: Outside, quantity: temperature, role: outside_temperature, min: -40, max: 80, on_home: true, sensor: outside_temperature}

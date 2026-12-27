@@ -1,0 +1,39 @@
+# battery.yaml - probe 1: voltage of the leisure and the starter battery.
+#
+# From EBL plug pin 7 (Fuehler B2, leisure) and pin 6 (Batt.1, starter), each through
+# its own small fuse and a 100 k / 22 k divider into the ADS1115. 16 V gives 2.89 V.
+
+substitutions:
+  battery_top_ohm: "100000"
+  battery_bottom_ohm: "22000"
+
+sensor:
+  - platform: ads1115
+    id: leisure_voltage
+    ads1115_id: adc_board
+    multiplexer: A0_GND
+    gain: 4.096
+    sample_rate: 128
+    update_interval: never  # read by camper_io, see `schedule` below
+    filters:
+      - lambda: return camper::divider_input(x, ${battery_top_ohm}, ${battery_bottom_ohm});
+  - platform: ads1115
+    id: starter_voltage
+    ads1115_id: adc_board
+    multiplexer: A1_GND
+    gain: 4.096
+    sample_rate: 128
+    update_interval: never
+    filters:
+      - lambda: return camper::divider_input(x, ${battery_top_ohm}, ${battery_bottom_ohm});
+
+camper_io:
+  probes:
+    - number: 1
+      name: Batteries
+      schedule: fast
+      poll: [leisure_voltage, starter_voltage]
+      channels:
+        # Below 5 V the wire or the fuse is broken: that is a fault, not a voltage.
+        - {name: Leisure, quantity: voltage, role: leisure_voltage, min: 5, max: 16, on_home: true, sensor: leisure_voltage}
+        - {name: Starter, quantity: voltage, role: starter_voltage, min: 5, max: 16, on_home: true, sensor: starter_voltage}

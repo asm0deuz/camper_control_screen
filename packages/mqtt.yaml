@@ -1,0 +1,26 @@
+# mqtt.yaml - sends the data to the broker, where Home Assistant at home reads it.
+#
+# View only: nothing here may subscribe to a topic. The account in secrets.yaml must
+# only be allowed to publish, see docs/phone-access.md.
+
+mqtt:
+  broker: !secret mqtt_broker
+  port: 8883
+  username: !secret mqtt_username
+  password: !secret mqtt_password
+  # Encrypted, and the broker's certificate is checked against the public
+  # certificate authorities that are built into the firmware.
+  tls: true
+  verify_ssl: true
+  client_id: ${node_name}
+  # ESPHome's own discovery is off: camper_io builds the messages from the probe
+  # list, so that disabled probes and the location can be left out.
+  discovery: false
+  discover_ip: false
+  topic_prefix: null
+  log_topic: null
+  birth_message: {topic: camper/status, payload: online, retain: true, qos: 1}
+  will_message: {topic: camper/status, payload: offline, retain: true, qos: 1}
+  shutdown_message: {topic: camper/status, payload: offline, retain: true, qos: 1}
+  keepalive: 60s
+  reboot_timeout: 0s  # the panel must keep working without internet

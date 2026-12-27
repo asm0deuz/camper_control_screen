@@ -1,0 +1,6 @@
+# Passwords and keys. Built firmware contains them too, so it must never be committed.
+secrets.yaml
+.esphome/
+*.bin
+.build/
+__pycache__/

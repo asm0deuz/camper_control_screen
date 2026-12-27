@@ -1,0 +1,55 @@
+# io-board.yaml - chip settings and shared inputs of the I/O node.
+#
+# Pins to stay away from on the ESP32-S3 N16R8: 0, 3, 45, 46 (boot options), 19 and
+# 20 (USB), 26 to 37 (flash and PSRAM).
+
+esphome:
+  name: ${node_name}
+  project: {name: camper.io, version: "${version}"}
+
+esp32:
+  variant: esp32s3
+  board: esp32-s3-devkitc-1
+  flash_size: 16MB
+  framework:
+    type: esp-idf
+    sdkconfig_options:
+      # Blocks above 256 bytes, such as the graph data, go to the 8 MB PSRAM. The
+      # small internal memory stays free for Wi-Fi and Bluetooth.
+      CONFIG_SPIRAM_USE_CAPS_ALLOC: n
+      CONFIG_SPIRAM_USE_MALLOC: y
+      CONFIG_SPIRAM_MALLOC_ALWAYSINTERNAL: "256"
+
+psram:
+  mode: octal
+  speed: 80MHz
+
+logger:
+  level: INFO
+
+# After 10 failed starts only Wi-Fi and the password-protected upload run, so a bad
+# update can be repaired. Together with the two firmware slots this is the safety net.
+safe_mode:
+
+# Sensor bus: ADS1115 (0x48) and INA226 (0x40).
+i2c:
+  - id: sensor_bus
+    sda: GPIO8
+    scl: GPIO9
+    frequency: 100kHz  # slow on purpose: tolerant of a few decimetres of wire
+
+ads1115:
+  - id: adc_board
+    address: 0x48
+    i2c_id: sensor_bus
+
+binary_sensor:
+  # EBL plug pin 5: about 12 V while the main relay is on. A 100 k / 27 k divider
+  # brings 14.4 V down to 3.06 V. This is an input only: nothing on this board can
+  # switch the main. It is not a probe, because it also controls when the screen
+  # sleeps and must therefore always be there.
+  - platform: gpio
+    id: main_12v
+    pin: {number: GPIO10, mode: {input: true, pulldown: true}}
+    filters:
+      - delayed_on_off: 200ms  # ignore relay bounce and short dips

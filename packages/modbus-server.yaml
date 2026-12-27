@@ -1,0 +1,19 @@
+# modbus-server.yaml - the I/O node's end of the RS485 cable to the screen.
+# Register layout: components/camper_core/protocol.h and docs/modbus-map.md.
+
+uart:
+  - id: screen_uart
+    tx_pin: GPIO17
+    rx_pin: GPIO18
+    baud_rate: 115200  # must equal modbus-client.yaml
+    rx_buffer_size: 512
+
+modbus:
+  - id: screen_link
+    role: server
+    uart_id: screen_uart
+    flow_control_pin: GPIO21  # DE and RE of the transceiver; unused if it switches itself
+
+camper_io:
+  modbus_id: screen_link
+  address: 0x01

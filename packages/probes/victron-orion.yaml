@@ -1,0 +1,23 @@
+# victron-orion.yaml - probe 9: Orion Smart DC-DC charger, by Bluetooth.
+# It sends voltages and state, but no current. Key: see victron-mppt.yaml.
+
+packages:
+  victron: !include victron-common.yaml
+
+victron_ble:
+  - {id: orion, mac_address: !secret orion_mac, bindkey: !secret orion_key}
+
+sensor:
+  - {platform: victron_ble, victron_ble_id: orion, id: orion_input, type: INPUT_VOLTAGE}
+  - {platform: victron_ble, victron_ble_id: orion, id: orion_output, type: OUTPUT_VOLTAGE}
+  - {platform: victron_ble, victron_ble_id: orion, id: orion_state, type: DEVICE_STATE}
+
+camper_io:
+  probes:
+    - number: 9
+      name: Orion charger
+      schedule: bluetooth
+      channels:
+        - {name: Input, quantity: voltage, min: 0, max: 40, sensor: orion_input}
+        - {name: Output, quantity: voltage, min: 0, max: 40, sensor: orion_output}
+        - {name: State, quantity: state, min: 0, max: 255, history: false, sensor: orion_state}

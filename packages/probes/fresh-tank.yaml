@@ -1,0 +1,25 @@
+# fresh-tank.yaml - probe 4: fresh water, CBE rod probe with four rods.
+#
+# Rod 0 (common) goes to `common_pin`. Rods 1 to 3 (1/3, 2/3, full) each go to their
+# own ADC pin and through 47 kOhm to `drive_pin`. Put 1 kOhm in series with every rod
+# to protect the pins. Disconnect the MT214 display: both circuits would interfere.
+
+sensor:
+  # Only sampled by camper_io, during the two short pulses of a measurement.
+  - {platform: adc, id: fresh_rod_1, pin: GPIO4, attenuation: 12db, update_interval: never}
+  - {platform: adc, id: fresh_rod_2, pin: GPIO5, attenuation: 12db, update_interval: never}
+  - {platform: adc, id: fresh_rod_3, pin: GPIO6, attenuation: 12db, update_interval: never}
+
+camper_io:
+  probes:
+    - id: fresh_tank
+      number: 4
+      name: Fresh water
+      schedule: tank
+      channels:
+        - {name: Fresh water, quantity: level, role: fresh_level, min: 0, max: 100, on_home: true}
+  rod_tanks:
+    - probe: fresh_tank
+      common_pin: GPIO38
+      drive_pin: GPIO39
+      rods: [fresh_rod_1, fresh_rod_2, fresh_rod_3]  # lowest rod first

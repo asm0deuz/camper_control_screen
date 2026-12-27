@@ -1,0 +1,11 @@
+# victron-common.yaml - Bluetooth decoder shared by the three Victron probes.
+#
+# Pinned to one commit, so that a change by its author cannot get into the camper
+# unnoticed. Licence of this component: GPL-3.0.
+
+external_components:
+  - source:
+      type: git
+      url: https://github.com/Fabian-Schmidt/esphome-victron_ble
+      ref: 3e317e637735e36115bdb415e373200929f89bb3
+    components: [victron_ble]

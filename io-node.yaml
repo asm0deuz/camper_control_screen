@@ -1,0 +1,44 @@
+# io-node.yaml - the always-on ESP32 behind the panel.
+#
+# It reads all probes, keeps the history, watches the alarms and sends data to the
+# phone. The screen (screen.yaml) only displays what this node knows.
+# Board: ESP32-S3-DevKitC-1 N16R8 (16 MB flash, 8 MB PSRAM). Wiring: docs/wiring.md.
+#
+# To leave a probe out of the firmware, remove its line under `packages`. To only
+# switch it off, use Settings > Probes on the panel.
+
+substitutions:
+  node_name: camper-io
+  version: "0.1.0"   # raise at every release: updates compare this number
+
+packages:
+  io_board: !include packages/io-board.yaml
+  network: !include packages/network.yaml
+  phone: !include packages/mqtt.yaml
+  updates: !include packages/ota.yaml
+  link: !include packages/modbus-server.yaml
+  # Probes: one file each, see docs/adding-a-probe.md.
+  battery: !include packages/probes/battery.yaml
+  ebl_current: !include packages/probes/ebl-current.yaml
+  temperature: !include packages/probes/temperature.yaml
+  fresh_tank: !include packages/probes/fresh-tank.yaml
+  waste_tank: !include packages/probes/waste-tank.yaml
+  gps: !include packages/probes/gps.yaml
+  gas: !include packages/probes/mopeka.yaml
+  mppt: !include packages/probes/victron-mppt.yaml
+  orion: !include packages/probes/victron-orion.yaml
+  phoenix: !include packages/probes/victron-phoenix.yaml
+
+external_components:
+  - source: {type: local, path: components}
+    components: [camper_core, camper_io, camper_upload]
+
+camper_core:
+
+camper_io:
+  id: panel
+  version: ${version}
+  update_id: firmware_update
+  main_input: main_12v
+  pump_pin: GPIO11    # to the optional pump switch; keep a 10 kOhm resistor to minus
+  buzzer_pin: GPIO12  # active buzzer through a transistor

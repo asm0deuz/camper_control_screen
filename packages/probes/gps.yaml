@@ -1,0 +1,31 @@
+# gps.yaml - probe 6: u-blox M8 or M10 receiver, to locate the camper.
+#
+# The receiver sleeps between fixes; camper_io wakes it. The antenna needs a view of
+# the sky, so behind the panel may not work: test before fixing it in place.
+# The position only leaves the camper if "Send location" is on (off by default).
+
+uart:
+  - id: gps_uart
+    tx_pin: GPIO15  # to RX of the receiver; needed to put it to sleep
+    rx_pin: GPIO16
+    # TODO(survey): M10 modules often use 38400 instead of 9600.
+    baud_rate: 9600
+
+gps:
+  id: gps_receiver
+  uart_id: gps_uart
+  update_interval: never
+
+camper_io:
+  gps_id: gps_receiver
+  gps_probe: gps_probe
+  probes:
+    - id: gps_probe
+      number: 6
+      name: GPS
+      schedule: gps
+      channels:  # filled by CamperIo::gps_tick_(): keep this order
+        - {name: Latitude, quantity: latitude, role: position_latitude, min: -90, max: 90, history: false}
+        - {name: Longitude, quantity: longitude, role: position_longitude, min: -180, max: 180, history: false}
+        - {name: Speed, quantity: speed, role: gps_speed, min: 0, max: 200, history: false}
+        - {name: Satellites, quantity: count, min: 0, max: 60, history: false}
