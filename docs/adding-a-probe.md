@@ -48,7 +48,7 @@ Example: a DS18B20 thermometer in the fridge.
 |---|---|
 | `number` | 1 to 31. **Never reuse one:** settings and history are stored under it. In use: 1 to 11 |
 | `name` | At most 19 characters (a channel: 15) |
-| `schedule` | `fast` (10 s), or the interval from Settings > Power: `tank`, `bluetooth`, `gps` |
+| `schedule` | Which interval of Settings > Power to follow: `fast` (wired probes, 10 s by default), `tank`, `bluetooth`, `gas` (a Bluetooth gas sensor) or `gps` |
 | `poll` | Components to read at that moment. Leave out for sensors that send by themselves |
 | `quantity` | `voltage`, `current`, `power`, `energy`, `temperature`, `level`, `contact`, `state`, `speed`, `altitude`, `count`, `charge` (Ah), `duration` (h) |
 | `role` | Optional: what alarms look for, such as `leisure_voltage`. Only one probe per role |

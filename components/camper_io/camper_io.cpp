@@ -62,7 +62,7 @@ void CamperIo::add_probe(ValueProbe *probe, Schedule schedule, bool enabled) {
     ESP_LOGE(TAG, "Probe '%s' refused: number already used or too many channels", probe->info().name);
     return;
   }
-  scheduled_.push_back({probe, schedule});
+  plan_.add(probe, schedule);
   yields_.emplace_back();
 }
 
@@ -112,8 +112,7 @@ void CamperIo::setup() {
 
   panel_.on_settings_changed = [this] { apply_settings_(); };
   panel_.on_refresh = [this] {
-    for (auto &s : scheduled_) s.started = false;  // everything is due now
-    ble_started_ = false;
+    plan_.restart();
     gps_schedule_.refresh();
   };
   panel_.on_set_time = [](int64_t epoch) {
@@ -138,50 +137,15 @@ void CamperIo::dump_config() {
                 (unsigned) registry_.size(), flash_.size() / 1024, (unsigned) history_.memory_bytes());
 }
 
-uint32_t CamperIo::interval_ms_(Schedule schedule) const {
-  constexpr uint32_t MINUTE = 60000;
-  switch (schedule) {
-    case Schedule::TANK: return settings_.effective(SettingId::TANK_INTERVAL_MIN) * MINUTE;
-    case Schedule::BLUETOOTH: return settings_.effective(SettingId::BLE_INTERVAL_MIN) * MINUTE;
-    case Schedule::GPS: return settings_.effective(SettingId::GPS_PARKED_MIN) * MINUTE;
-    default: return FAST_MS;
-  }
-}
-
 // Called after any change of a setting or a probe switch.
 void CamperIo::apply_settings_() {
   pump_.set_feature(settings_.get(SettingId::PUMP_FEATURE) != 0);
   pump_.set_time_limit(settings_.get(SettingId::PUMP_TIMEOUT_MIN) * 60000);
-  for (auto &s : scheduled_) {
-    // One missed reading is normal, for example a lost Bluetooth message. Two and a
-    // half intervals without a value is not. The minute covers short intervals.
-    s.probe->set_stale_ms(interval_ms_(s.schedule) / 2 * 5 + 60000);
-  }
+  plan_.apply(settings_);
   discovery_needed_ = true;
 }
 
 // ----------------------------------------------------------------- measuring ---
-
-void CamperIo::read_probes_(uint32_t now) {
-  for (auto &s : scheduled_) {
-    if (s.schedule == Schedule::GPS || s.schedule == Schedule::BLUETOOTH) continue;  // own timing below
-    if (s.started && now - s.last_ms < interval_ms_(s.schedule)) continue;
-    s.started = true;
-    s.last_ms = now;
-    s.probe->request();
-    return;  // one probe per loop, so that the loop stays short
-  }
-
-  // A scan ends by itself after the duration set in packages/network.yaml.
-  if (registry_.any_enabled(Transport::BLUETOOTH) &&
-      (!ble_started_ || now - ble_ms_ >= interval_ms_(Schedule::BLUETOOTH))) {
-    ble_started_ = true;
-    ble_ms_ = now;
-    ble_->start_scan_if_idle();
-    // Most devices broadcast. Those that must be connected to wait for the scan to end.
-    registry_.request_all(Transport::BLUETOOTH);
-  }
-}
 
 // Takes about 5 ms. The current flows for that short time only and in both
 // directions, so that the rods do not corrode and the water is not electrolysed.
@@ -211,7 +175,7 @@ void CamperIo::gps_tick_(uint32_t now) {
   bool wanted = false;
   if (gps_probe_->running()) {
     const uint32_t moving = settings_.effective(SettingId::GPS_MOVING_MIN) * 60000;
-    wanted = gps_schedule_.tick(now, interval_ms_(Schedule::GPS), moving);
+    wanted = gps_schedule_.tick(now, interval_ms(settings_, Schedule::GPS), moving);
   } else {
     gps_schedule_.reset();
   }
@@ -252,8 +216,9 @@ void CamperIo::loop() {
   uint8_t byte;
   while (display_uart_->available() > 0 && display_uart_->read_byte(&byte)) display_.receive(byte, now);
   display_.tick(now);
-  for (auto &s : scheduled_) s.probe->set_live(display_.on());
-  read_probes_(now);
+  // A scan ends by itself after the duration set in packages/network.yaml. If one is
+  // already going on, it brings the current values too.
+  if (plan_.tick(now, display_.on(), settings_)) ble_->start_scan_if_idle();
   if (now - second_ms_ >= 1000) {
     second_ms_ = now;
     every_second_(now);

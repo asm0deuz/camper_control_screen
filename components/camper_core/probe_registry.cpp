@@ -86,17 +86,4 @@ bool ProbeRegistry::has_role(Role role) const {
   return false;
 }
 
-void ProbeRegistry::request_all(Transport transport) {
-  for (auto &entry : entries_) {
-    if (entry.enabled && entry.probe->info().transport == transport) entry.probe->request();
-  }
-}
-
-bool ProbeRegistry::any_enabled(Transport transport) const {
-  for (const auto &entry : entries_) {
-    if (entry.enabled && entry.probe->info().transport == transport) return true;
-  }
-  return false;
-}
-
 }  // namespace camper

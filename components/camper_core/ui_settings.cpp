@@ -135,7 +135,13 @@ void Ui::build_power_() {
   for (size_t i = 0; i < SETTING_COUNT; i++) {
     const auto id = static_cast<SettingId>(i);
     if (setting_info(id).page != SettingPage::POWER) continue;
+    if (id == SettingId::GAS_INTERVAL_MIN || id == SettingId::WIRED_INTERVAL_S) continue;  // see below
     rows.push_back(setting_row_(id));
+    if (id == SettingId::TANK_INTERVAL_MIN) {  // keep the intervals together
+      rows.push_back(setting_row_(SettingId::GAS_INTERVAL_MIN));
+      rows.push_back({Row::Kind::NOTE, "Every Bluetooth scan also updates the gas level.", {}, {}, {}, {}});
+      rows.push_back(setting_row_(SettingId::WIRED_INTERVAL_S));
+    }
     if (id == SettingId::BLE_INTERVAL_MIN)
       rows.push_back({Row::Kind::NOTE, "Above 1 min, the last-hour graph has fewer points.", {}, {}, {}, {}});
   }

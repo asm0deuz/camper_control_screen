@@ -168,6 +168,8 @@ int main() {
   s.save("13-power");
   s.tap("Down");
   s.save("14-power-2");
+  s.tap("Down");
+  s.save("14-power-3");
   ui.show(Page::FEATURES);
   s.save("15-features");
   s.tap("Water pump");

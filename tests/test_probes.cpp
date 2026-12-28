@@ -178,23 +178,6 @@ TEST(Registry, OffsetIsAppliedCheckedAndSaved) {
   r2.begin();
   EXPECT_NEAR(r2.offset(0, 0), 0.123, 1e-6);
 }
-TEST(Registry, KnowsWhetherBluetoothIsNeeded) {
-  FakeStorage storage;
-  FakeCamper c;
-  ProbeRegistry r(storage);
-  int asked = 0;
-  c.solar.on_request = [&] { asked++; };
-  for (auto *p : c.all()) r.add(p);
-  r.begin();
-  EXPECT_TRUE(r.any_enabled(Transport::BLUETOOTH));
-  r.request_all(Transport::WIRED);
-  EXPECT_EQ(asked, 0);
-  r.request_all(Transport::BLUETOOTH);
-  EXPECT_EQ(asked, 1);
-  r.set_enabled(2, false);
-  r.set_enabled(5, false);
-  EXPECT_FALSE(r.any_enabled(Transport::BLUETOOTH));
-}
 
 // ---- Settings ---------------------------------------------------------------
 

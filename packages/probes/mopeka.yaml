@@ -21,7 +21,7 @@ camper_io:
   probes:
     - number: 7
       name: Gas
-      schedule: bluetooth
+      schedule: gas  # once an hour, and when the display turns on
       channels:
         - {name: Gas, quantity: level, role: gas_level, min: 0, max: 100, on_home: true, sensor: gas_level}
         - {name: Sensor battery, quantity: level, min: 0, max: 100, history: false, sensor: gas_battery}

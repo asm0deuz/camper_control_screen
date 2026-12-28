@@ -4,6 +4,7 @@
 # it: also what the EBL does not see. Positive = charging, negative = consumption.
 #
 # While the display is on, the panel stays connected and reads it about every 3 seconds.
+# That starts after the 10 s scan that updates the other Bluetooth devices.
 # Otherwise it connects for a few seconds at the interval of Settings > Power > Bluetooth
 # scan every. While the RoyPow fish app is connected, the panel gets no values.
 # How to find the address: docs/wiring.md.

@@ -13,6 +13,7 @@ using R = SaverRule;
 
 // More than 1 minute between scans thins out the last-hour graph; the menu says so.
 constexpr int32_t BLE_CHOICES[] = {1, 2, 5, 15};
+constexpr int32_t GAS_CHOICES[] = {5, 15, 30, 60, 120, 240};
 
 // Order must follow SettingId. Columns: label, unit, page, format, default, min,
 // max, step, choices, saver rule, saver value.
@@ -45,6 +46,11 @@ constexpr SettingInfo TABLE[] = {
     {"Frost warning", "", P::FEATURES, F::ON_OFF, 1, 0, 1, 1, {}},
     {"Low gas below", "%", P::FEATURES, F::NUMBER, 20, 5, 50, 5, {}},
     {"Low battery level", "%", P::POWER, F::NUMBER, 20, 5, 50, 5, {}},
+    // A bottle empties slowly. The gas is also read whenever the display turns on.
+    {"Read gas every", "min", P::POWER, F::NUMBER, 60, 5, 240, 5, GAS_CHOICES, R::AT_LEAST, 120},
+    // Voltages, EBL current and wired temperatures. At most 60 s: the graphs store a point
+    // per minute. No saver rule, because these readings use next to nothing.
+    {"Read wired every", "s", P::POWER, F::NUMBER, 10, 5, 60, 5, {}},
 };
 static_assert(sizeof(TABLE) / sizeof(TABLE[0]) == SETTING_COUNT, "one row per SettingId");
 

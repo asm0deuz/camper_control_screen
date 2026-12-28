@@ -50,9 +50,10 @@ ROLES = {
 }
 # How often a probe is read, and thus when its values count as stale.
 SCHEDULES = {
-    "fast": Schedule.FAST,  # every 10 s
+    "fast": Schedule.FAST,  # Settings > Power > Read wired every
     "tank": Schedule.TANK,  # Settings > Power > Read tanks every
     "bluetooth": Schedule.BLUETOOTH,  # Settings > Power > Bluetooth scan every
+    "gas": Schedule.GAS,  # Settings > Power > Read gas every; by Bluetooth
     "gps": Schedule.GPS,  # Settings > Power > GPS when parked / moving
 }
 
@@ -187,7 +188,7 @@ async def to_code(config):
             for c in probe[CONF_CHANNELS]
         ]
         # The hub keeps the channel table; probes only refer to it.
-        bluetooth = probe[CONF_SCHEDULE] == "bluetooth"
+        bluetooth = probe[CONF_SCHEDULE] in ("bluetooth", "gas")
         info = cg.StructInitializer(
             ProbeInfo,
             ("id", probe[CONF_NUMBER]),

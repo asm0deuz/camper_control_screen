@@ -44,11 +44,6 @@ class ProbeRegistry {
   /// True if an enabled probe fills this role.
   bool has_role(Role role) const;
 
-  /// Ask every enabled probe of a transport for a new measurement.
-  void request_all(Transport transport);
-  /// True if at least one enabled probe uses this transport.
-  bool any_enabled(Transport transport) const;
-
   /// Goes up by one at every on/off change, so the screen knows to rebuild its pages.
   uint16_t revision() const { return revision_; }
 

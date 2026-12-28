@@ -18,6 +18,7 @@
 #include "esphome/components/camper_core/panel.h"
 #include "esphome/components/camper_core/panel_display.h"
 #include "esphome/components/camper_core/power.h"
+#include "esphome/components/camper_core/read_plan.h"
 #include "esphome/components/camper_core/sensors.h"
 #include "esphome/components/camper_upload/camper_upload.h"
 #include "esphome/components/esp32_ble_tracker/esp32_ble_tracker.h"
@@ -31,9 +32,6 @@
 #include "esphome/core/preferences.h"
 
 namespace camper {
-
-/// When a probe is read. The intervals come from Settings > Power.
-enum class Schedule : uint8_t { FAST, TANK, BLUETOOTH, GPS };
 
 /// Copy a channel table to memory that lives as long as the program. Only called by
 /// generated code at start-up, so the memory is never released on purpose.
@@ -98,19 +96,9 @@ class CamperIo : public esphome::Component {
   void on_shutdown() override;
 
  private:
-  struct Scheduled {
-    ValueProbe *probe;
-    Schedule schedule;
-    uint32_t last_ms = 0;
-    bool started = false;
-  };
-
-  static constexpr uint32_t FAST_MS = 10000;
   static constexpr uint32_t UPDATE_CHECK_MS = 86400000;
 
-  uint32_t interval_ms_(Schedule schedule) const;
   void apply_settings_();
-  void read_probes_(uint32_t now);
   void read_rods_(const RodTank &tank);
   void gps_tick_(uint32_t now);
   void every_second_(uint32_t now);
@@ -137,7 +125,7 @@ class CamperIo : public esphome::Component {
   GpsScheduler gps_schedule_;
   std::vector<DailyYield> yields_;  // one per probe, only used for solar
 
-  std::vector<Scheduled> scheduled_;
+  ReadPlan plan_;
   std::vector<RodTank> tanks_;
   esphome::uart::UARTComponent *display_uart_ = nullptr;
   esphome::binary_sensor::BinarySensor *main_input_ = nullptr;
@@ -150,10 +138,10 @@ class CamperIo : public esphome::Component {
   UploadGate *upload_gate_ = nullptr;
 
   uint32_t second_ms_ = 0, minute_ms_ = 0, hour_ms_ = 0;
-  uint32_t ble_ms_ = 0, publish_ms_ = 0, update_check_ms_ = 0;
+  uint32_t publish_ms_ = 0, update_check_ms_ = 0;
   uint32_t install_ms_ = 0;
   uint32_t display_errors_ = 0;
-  bool ble_started_ = false, update_checked_ = false;
+  bool update_checked_ = false;
   bool gps_on_ = true;  // the receiver starts together with the board
   bool mqtt_was_connected_ = false, discovery_needed_ = true;
   bool update_refused_ = false, auto_tried_ = false, installing_ = false;
