@@ -32,7 +32,7 @@ packages:
 
 external_components:
   - source: {type: local, path: components}
-    components: [camper_core, camper_io, camper_roypow, camper_upload]
+    components: [camper_core, camper_io, camper_roypow, camper_upload, camper_wifi]
 
 camper_core:
 

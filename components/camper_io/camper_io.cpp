@@ -125,6 +125,8 @@ void CamperIo::setup() {
   };
   panel_.on_install_update = [this] { request_update_(); };
   panel_.on_dev_upload = [this] { upload_gate_->restart(!upload_gate_->is_open()); };
+  wifi_->attach(&panel_.wifi);
+  if (!panel_.wifi.configured()) display_.ui().show(Page::WIFI);  // first start: ask for it
 }
 
 void CamperIo::on_shutdown() {

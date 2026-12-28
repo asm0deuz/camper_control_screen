@@ -32,8 +32,8 @@ Any web server with HTTPS, a valid certificate and a user name and password. Put
 address with the login in `secrets.yaml`:
 `https://user:password@example.com/camper/camper.json`
 
-**Never use a public address or a GitHub release.** The firmware contains the Wi-Fi
-password, the broker login and the Victron keys.
+**Never use a public address or a GitHub release.** The firmware contains the
+broker login, the update login and the Victron keys.
 
 ### Safety
 

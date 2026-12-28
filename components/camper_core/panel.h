@@ -13,6 +13,7 @@
 #include "output_module.h"
 #include "probe_registry.h"
 #include "settings.h"
+#include "wifi_setup.h"
 
 namespace camper {
 
@@ -42,6 +43,7 @@ class Panel {
   HistoryStore &history;
   PumpOutput &pump;
   SystemState state;
+  WifiSetup wifi;
 
   /// Actions that need hardware. Each is optional.
   std::function<void(int64_t epoch)> on_set_time;

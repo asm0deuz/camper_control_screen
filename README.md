@@ -39,6 +39,11 @@ Only `podman` is needed.
 Before the first upload, copy `secrets.yaml.example` to `secrets.yaml` and fill it in.
 Built firmware contains those passwords: never publish it.
 
+The Wi-Fi network is chosen on the panel, which asks for it at the first start. Change it
+in Settings > Wi-Fi. A new network is only kept if it works; otherwise the panel returns to
+the old one after 45 seconds. Networks that only use 5 GHz are not listed, because the
+ESP32 cannot use them. The network is kept when new firmware is installed.
+
 ## Where things are
 
 | Path | Contents |
@@ -47,6 +52,7 @@ Built firmware contains those passwords: never publish it.
 | `components/camper_io/` | Connects the core to the hardware |
 | `components/camper_roypow/` | Connects to the PowerUrus battery |
 | `components/camper_upload/` | Keeps the development upload port closed |
+| `components/camper_wifi/` | Remembers the Wi-Fi network chosen on the panel |
 | `packages/`, `packages/probes/` | Pins and settings, one file per probe |
 | `nextion/` | How to make the file for the display |
 | `tests/` | Unit tests, a simulated display and the page pictures |

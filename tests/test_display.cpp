@@ -555,3 +555,84 @@ TEST_F(DisplayTest, ChangesAreCheckedAndReported) {
   panel.on_set_time = nullptr;
   EXPECT_FALSE(panel.set_time(1814104800));
 }
+
+// ---- Wi-Fi -------------------------------------------------------------------
+
+struct WifiPageTest : DisplayTest {
+  WifiPageTest() {
+    panel.wifi.on_search = [] { return true; };
+    panel.wifi.on_connect = [this](const WifiLogin &l) { login = l; };
+    panel.wifi.on_save = [](const WifiLogin &) {};
+    run(500);
+    tap("Settings");
+    tap("Wi-Fi");
+    panel.wifi.tick(now, "");
+    panel.wifi.found({{"router", -50, true}, {"camping", -70, false}});
+    run(1100);
+  }
+  WifiLogin login;
+};
+
+TEST_F(WifiPageTest, AsksForNetworkAndPassword) {
+  EXPECT_TRUE(shows("Wi-Fi not set up"));
+  tap("router");
+  EXPECT_TRUE(shows("Password of router"));
+  tap("Connect");
+  EXPECT_EQ(login.name, "");  // no password yet
+  EXPECT_TRUE(shows("at least 8"));
+  tap("Shift");
+  for (const char *key : {"A", "b", "x", "Del", "Space", "123", "1", "#+=", "~", "abc", "c", "d", "e"}) tap(key);
+  EXPECT_TRUE(shows("Ab 1~cde|"));
+  tap("Connect");
+  EXPECT_EQ(login.name, "router");
+  EXPECT_EQ(login.password, "Ab 1~cde");
+  EXPECT_TRUE(shows("Connecting to router"));
+  panel.wifi.tick(now, "");
+  panel.wifi.tick(now, "router");
+  panel.state.wifi = true;
+  EXPECT_TRUE(shows("Connected to router"));
+}
+TEST_F(WifiPageTest, OpenAndHiddenNetworks) {
+  tap("camping");
+  EXPECT_TRUE(shows("It has no password"));
+  tap("Connect");
+  EXPECT_EQ(login.name, "camping");
+  panel.wifi.tick(now + WifiSetup::CONNECT_MS, "");
+  EXPECT_TRUE(shows("Could not connect to camping"));
+  while (!shows("hidden name")) tap("Down");
+  tap("Network with a hidden name");
+  tap("Next");
+  EXPECT_TRUE(shows("Name of the network"));
+  tap("h");
+  tap("Next");
+  EXPECT_TRUE(shows("Password of h"));
+  for (int i = 0; i < 8; i++) tap("p");
+  tap("Connect");
+  EXPECT_EQ(login.name, "h");
+  EXPECT_EQ(login.password, "pppppppp");
+}
+TEST_F(WifiPageTest, KeyboardHasEveryCharacterAndForgetsThePassword) {
+  tap("router");
+  std::string missing;
+  auto on_page = [this](char c) {
+    for (const auto &r : scene().regions)
+      for (const auto &i : r.items)
+        if (i.text == std::string(1, c)) return true;
+    return false;
+  };
+  std::string left;
+  for (char c = '!'; c <= '~'; c++) left += c;
+  for (const char *next : {"Shift", "123", "#+=", "abc"}) {
+    std::erase_if(left, on_page);
+    tap(next);
+  }
+  EXPECT_EQ(left, "");
+  tap("a");
+  EXPECT_TRUE(shows("a|"));
+  tap("Back");  // searches again
+  panel.wifi.tick(now, "");
+  panel.wifi.found({{"router", -50, true}});
+  tap("router");
+  EXPECT_TRUE(shows("Password of router"));
+  EXPECT_FALSE(shows("a|"));
+}

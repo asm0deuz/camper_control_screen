@@ -55,6 +55,7 @@ void Ui::build_settings_() {
     Page page;
   };
   static constexpr Entry ENTRIES[] = {{"Probes", Page::PROBES},
+                                      {"Wi-Fi", Page::WIFI},
                                       {"Power", Page::POWER},
                                       {"Features and warnings", Page::FEATURES},
                                       {"Date and time", Page::CLOCK},

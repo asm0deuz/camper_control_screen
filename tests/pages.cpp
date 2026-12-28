@@ -200,4 +200,28 @@ int main() {
   s.save("24-net-power");
   ui.show_probe(11);
   s.save("25-powerurus");
+  s.panel.wifi.on_search = [] { return true; };
+  s.panel.wifi.on_connect = [](const WifiLogin &) {};
+  s.panel.wifi.on_save = [](const WifiLogin &) {};
+  ui.show(Page::WIFI);
+  s.panel.wifi.tick(s.now, "");
+  s.panel.wifi.found({{"Hymer router", -48, true}, {"Camping Les Pins", -66, false}, {"Bistro", -80, true}});
+  s.save("26-wifi");
+  s.tap("Down");
+  s.save("27-wifi-2");
+  s.tap("Up");
+  s.tap("Hymer router");
+  s.tap("c");
+  s.save("28-wifi-password");
+  for (int i = 0; i < 62; i++) s.tap("w");  // the longest password
+  s.tap("Shift");
+  s.save("29-wifi-capitals");
+  s.tap("123");
+  s.save("30-wifi-digits");
+  s.tap("#+=");
+  s.save("31-wifi-symbols");
+  s.tap("Connect");
+  s.save("32-wifi-connecting");
+  s.panel.wifi.tick(s.now + 60000, "");
+  s.save("33-wifi-failed");
 }

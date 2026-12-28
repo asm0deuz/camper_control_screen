@@ -4,10 +4,13 @@
 # `captive_portal:` or a Wi-Fi `ap:`: each of them lets others connect to it.
 
 wifi:
-  ssid: !secret wifi_ssid
-  password: !secret wifi_password
+  # The network is chosen on the panel: Settings > Wi-Fi. ESPHome insists on one here;
+  # camper_wifi replaces it before Wi-Fi starts.
+  ssid: "chosen on the panel"
   power_save_mode: LIGHT
   reboot_timeout: 0s  # keep measuring without Wi-Fi; the default restarts every 15 min
+
+camper_wifi:
 
 # camper_io starts a scan at the interval of Settings > Power and stops
 # doing so when no Bluetooth probe is enabled.

@@ -23,5 +23,6 @@ class Storage {
 inline constexpr uint32_t KEY_PROBE_ENABLED = 0x1000;  // + probe id
 inline constexpr uint32_t KEY_PROBE_OFFSET = 0x2000;   // + probe id * 8 + channel
 inline constexpr uint32_t KEY_SETTING = 0x3000;        // + setting id
+inline constexpr uint32_t KEY_WIFI = 0x4000;           // name and password, see camper_wifi
 
 }  // namespace camper

@@ -15,7 +15,7 @@
 
 namespace camper {
 
-enum class Page : uint8_t { HOME, ENERGY, GRAPH, GPS, SETTINGS, PROBES, PROBE, POWER, FEATURES, CLOCK, UPDATES };
+enum class Page : uint8_t { HOME, ENERGY, GRAPH, GPS, SETTINGS, PROBES, PROBE, POWER, FEATURES, CLOCK, UPDATES, WIFI, KEYBOARD };
 
 /// Colours. Text on card has a contrast of at least 6:1.
 namespace theme {
@@ -115,6 +115,15 @@ class Ui {
   void build_clock_();
   void build_updates_();
 
+  // Wi-Fi (ui_wifi.cpp)
+  enum class Keys : uint8_t { LOWER, UPPER, DIGITS, SYMBOLS };
+  void build_wifi_();
+  void build_keyboard_();
+  /// Open the keyboard for the name of a network, or for the password of `network`.
+  void type_(bool name, std::string network, bool secured);
+  void key_(char c);
+  void typed_done_();
+
   std::vector<ChannelRef> channels_() const;
   Reading reading_(const ChannelRef &c) const { return panel_.registry.read(c.index, c.number, now_ms_); }
   int zone_() const { return panel_.settings.get(SettingId::TIME_ZONE); }
@@ -135,6 +144,10 @@ class Ui {
   int graph_touch_x_ = -1;  // where the graph was touched, -1 = not
   uint8_t probe_id_ = 0;
   DateTime edit_time_{};
+  std::string typed_, wifi_name_;
+  bool typing_name_ = false;
+  bool wifi_secured_ = true;  // an empty password cannot be right
+  Keys keys_ = Keys::LOWER;
 
   Confirm confirm_box_;  // open if it has an action
   std::string toast_text_;

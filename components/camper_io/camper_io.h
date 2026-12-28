@@ -21,6 +21,7 @@
 #include "esphome/components/camper_core/read_plan.h"
 #include "esphome/components/camper_core/sensors.h"
 #include "esphome/components/camper_upload/camper_upload.h"
+#include "esphome/components/camper_wifi/camper_wifi.h"
 #include "esphome/components/esp32_ble_tracker/esp32_ble_tracker.h"
 #include "esphome/components/gps/gps.h"
 #include "esphome/components/http_request/update/http_request_update.h"
@@ -85,6 +86,7 @@ class CamperIo : public esphome::Component {
     gps_probe_ = probe;
   }
   void set_update(esphome::http_request::HttpRequestUpdate *update) { update_ = update; }
+  void set_wifi(CamperWifi *wifi) { wifi_ = wifi; }
   void set_upload_gate(UploadGate *gate) { upload_gate_ = gate; }
 
   // --- esphome::Component ---
@@ -136,6 +138,7 @@ class CamperIo : public esphome::Component {
   ValueProbe *gps_probe_ = nullptr;
   esphome::http_request::HttpRequestUpdate *update_ = nullptr;
   UploadGate *upload_gate_ = nullptr;
+  CamperWifi *wifi_ = nullptr;
 
   uint32_t second_ms_ = 0, minute_ms_ = 0, hour_ms_ = 0;
   uint32_t publish_ms_ = 0, update_check_ms_ = 0;

@@ -47,6 +47,9 @@ void Ui::show(Page page) {
   part_ = 0;
   graph_touch_x_ = -1;
   confirm_box_ = {};
+  typed_.clear();
+  keys_ = Keys::LOWER;
+  if (page == Page::WIFI) panel_.wifi.search(now_ms_);
   if (page == Page::CLOCK) {
     const int64_t epoch = panel_.state.epoch;
     edit_time_ = local_time(time_valid(epoch) ? epoch : EARLIEST_VALID_TIME, zone_());
@@ -273,6 +276,8 @@ const Scene &Ui::build(uint32_t now_ms) {
     case Page::FEATURES: build_features_(); break;
     case Page::CLOCK: build_clock_(); break;
     case Page::UPDATES: build_updates_(); break;
+    case Page::WIFI: build_wifi_(); break;
+    case Page::KEYBOARD: build_keyboard_(); break;
   }
   return scene_;
 }
@@ -284,7 +289,8 @@ void Ui::frame_() {
   const std::string date = time_valid(state.epoch) ? date_text(state.epoch, zone_()) : "Set the clock";
   scene_.text({144, 16, 336, 24}, toast_text_.empty() ? date : toast_text_, Font::SMALL,
               toast_text_.empty() ? theme::DIM : theme::TEXT);
-  std::string link = state.mqtt ? "Phone link on" : state.wifi ? "Wi-Fi, no phone link" : "No Wi-Fi";
+  std::string link = state.mqtt ? "Phone link on" : state.wifi ? "Wi-Fi, no phone link"
+                     : panel_.wifi.configured() ? "No Wi-Fi" : "Wi-Fi not set up";
   if (state.dev_upload) link = "Upload open";
   if (panel_.settings.low_battery()) link = "Saving power, " + link;
   scene_.text({484, 16, 304, 24}, link, Font::SMALL, theme::DIM, Align::RIGHT);

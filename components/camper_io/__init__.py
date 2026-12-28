@@ -22,11 +22,12 @@ import esphome.config_validation as cv
 from esphome.const import CONF_ID, CONF_NAME, CONF_SENSOR
 from esphome.core import CORE
 
-DEPENDENCIES = ["esp32", "uart", "mqtt", "wifi", "camper_upload"]
+DEPENDENCIES = ["esp32", "uart", "mqtt", "wifi", "camper_upload", "camper_wifi"]
 AUTO_LOAD = ["camper_core", "sensor", "binary_sensor", "voltage_sampler"]
 
 camper_ns = cg.global_ns.namespace("camper")
 UploadGate = camper_ns.class_("UploadGate", cg.Component)
+CamperWifi = camper_ns.class_("CamperWifi", cg.Component)
 CamperIo = camper_ns.class_("CamperIo", cg.Component)
 ValueProbe = camper_ns.class_("ValueProbe")
 ProbeInfo = camper_ns.struct("ProbeInfo")
@@ -81,6 +82,7 @@ CONF_GPS_ID = "gps_id"
 CONF_GPS_PROBE = "gps_probe"
 CONF_UPDATE_ID = "update_id"
 CONF_UPLOAD_GATE_ID = "upload_gate_id"
+CONF_CAMPER_WIFI_ID = "camper_wifi_id"
 CONF_VERSION = "version"
 CONF_DISPLAY_UART = "display_uart"
 
@@ -162,6 +164,7 @@ CONFIG_SCHEMA = cv.All(
             cv.Required(CONF_DISPLAY_UART): cv.use_id(uart.UARTComponent),
             cv.Required(CONF_UPDATE_ID): cv.use_id(HttpRequestUpdate),
             cv.GenerateID(CONF_UPLOAD_GATE_ID): cv.use_id(UploadGate),
+            cv.GenerateID(CONF_CAMPER_WIFI_ID): cv.use_id(CamperWifi),
         }
     ).extend(cv.COMPONENT_SCHEMA),
     _unique_numbers,
@@ -231,6 +234,7 @@ async def to_code(config):
         )
     )
     cg.add(var.set_update(await cg.get_variable(config[CONF_UPDATE_ID])))
+    cg.add(var.set_wifi(await cg.get_variable(config[CONF_CAMPER_WIFI_ID])))
     cg.add(var.set_upload_gate(await cg.get_variable(config[CONF_UPLOAD_GATE_ID])))
     if CONF_GPS_ID in config and CONF_GPS_PROBE in config:
         cg.add(
