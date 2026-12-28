@@ -1,6 +1,6 @@
 // storage.h - small key/value memory that survives a power cut.
 //
-// Used by: ProbeRegistry and Settings on the I/O node. The real version writes to
+// Used by: ProbeRegistry and Settings. The real version writes to
 // ESP32 flash (camper_io), the tests use a map in RAM.
 #pragma once
 

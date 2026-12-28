@@ -109,48 +109,33 @@ TEST(Time, ALostClockIsNotValid) {
 
 // ---- Power ------------------------------------------------------------------
 
-TEST(ScreenPower, TurnsOffThenSleeps) {
+TEST(ScreenPower, TurnsOffWithoutTouch) {
   ScreenPower p(0);
-  PowerConfig c;
-  EXPECT_EQ(p.tick(59999, c, true, false), PowerState::ACTIVE);
-  EXPECT_EQ(p.tick(60000, c, true, false), PowerState::STANDBY);
-  EXPECT_EQ(p.tick(659999, c, true, false), PowerState::STANDBY);
-  EXPECT_EQ(p.tick(660000, c, true, false), PowerState::DEEP_SLEEP);
+  EXPECT_TRUE(p.tick(59999, 60000, false, false));
+  p.touch(59999);
+  EXPECT_TRUE(p.tick(119998, 60000, false, false));
+  EXPECT_FALSE(p.tick(119999, 60000, false, false));
 }
 TEST(ScreenPower, WakeTouchNeverPressesAButton) {
   ScreenPower p(0);
-  p.tick(60000, {}, true, false);
+  p.tick(60000, 60000, false, false);
   EXPECT_FALSE(p.touch(61000));
-  EXPECT_EQ(p.state(), PowerState::ACTIVE);
+  EXPECT_TRUE(p.on());
   EXPECT_FALSE(p.touch(61050));  // same finger, still down
   p.release();
   EXPECT_TRUE(p.touch(61500));
 }
-TEST(ScreenPower, NeverSleepsIfItCannotWakeOrIsToldNotTo) {
-  PowerConfig cannot;
-  cannot.can_wake = false;
-  PowerConfig never;
-  never.deep_sleep_ms = 0;
-  for (const auto &c : {cannot, never}) {
-    ScreenPower p(0);
-    p.tick(60000, c, true, false);
-    EXPECT_EQ(p.tick(100000000, c, true, false), PowerState::STANDBY);
-  }
-}
-TEST(ScreenPower, SleepsSoonWhenTheMainIsOff) {
-  PowerConfig c;
-  c.deep_sleep_ms = 0;
+TEST(ScreenPower, TurnsOffSoonWhenTheMainIsOff) {
   ScreenPower p(0);
-  EXPECT_EQ(p.tick(20000, c, false, false), PowerState::STANDBY);
-  EXPECT_EQ(p.tick(30000, c, false, false), PowerState::DEEP_SLEEP);
-  c.sleep_on_main_off = false;
+  EXPECT_TRUE(p.tick(19999, 60000, true, false));
+  EXPECT_FALSE(p.tick(20000, 60000, true, false));
   ScreenPower q(0);
-  EXPECT_EQ(q.tick(30000, c, false, false), PowerState::ACTIVE);
+  EXPECT_FALSE(q.tick(15000, 15000, true, false));  // never later than the user asked for
 }
-TEST(ScreenPower, AnUpdateKeepsItAwake) {
+TEST(ScreenPower, AnUpdateKeepsItOn) {
   ScreenPower p(0);
-  EXPECT_EQ(p.tick(9000000, {}, true, true), PowerState::ACTIVE);
-  EXPECT_EQ(p.tick(9000001, {}, true, false), PowerState::ACTIVE);
+  EXPECT_TRUE(p.tick(9000000, 60000, true, true));
+  EXPECT_TRUE(p.tick(9000001, 60000, true, false));
 }
 TEST(Night, MayPassMidnight) {
   EXPECT_TRUE(is_night(23 * 60, 22 * 60, 7 * 60));
@@ -222,12 +207,10 @@ TEST_F(PumpTest, LostLinkStopsItButPlannedSleepDoesNot) {
 
 // ---- GPS --------------------------------------------------------------------
 
-TEST(Gps, DistanceAndScaling) {
+TEST(Gps, Distance) {
   EXPECT_NEAR(distance_m(50.85, 4.35, 50.86, 4.35), 1112, 2);
   EXPECT_NEAR(distance_m(0, 179.999, 0, -179.999), 222, 1);
   EXPECT_NEAR(distance_m(0, -179.999, 0, 179.999), 222, 1);
-  EXPECT_EQ(degrees_to_e7(-4.3517103), -43517103);
-  EXPECT_DOUBLE_EQ(e7_to_degrees(508503396), 50.8503396);
 }
 TEST(Gps, ReceiverRunsOnlyWhenNeeded) {
   GpsScheduler g;

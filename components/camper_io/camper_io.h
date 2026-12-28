@@ -1,6 +1,6 @@
-// camper_io.h - the always-on part of the panel: connects camper_core to hardware.
+// camper_io.h - connects camper_core to the hardware of the panel.
 //
-// Used by: the I/O node (io-node.yaml). Contains wiring and timing only. Every
+// Used by: camper.yaml. Contains wiring and timing only. Every
 // decision lives in camper_core, where it is unit tested.
 #pragma once
 
@@ -15,15 +15,16 @@
 #include "esphome/components/camper_core/flash_log.h"
 #include "esphome/components/camper_core/gps_logic.h"
 #include "esphome/components/camper_core/history.h"
-#include "esphome/components/camper_core/io_server.h"
+#include "esphome/components/camper_core/panel.h"
+#include "esphome/components/camper_core/panel_display.h"
 #include "esphome/components/camper_core/power.h"
 #include "esphome/components/camper_core/sensors.h"
 #include "esphome/components/camper_upload/camper_upload.h"
 #include "esphome/components/esp32_ble_tracker/esp32_ble_tracker.h"
 #include "esphome/components/gps/gps.h"
 #include "esphome/components/http_request/update/http_request_update.h"
-#include "esphome/components/modbus/modbus.h"
 #include "esphome/components/sensor/sensor.h"
+#include "esphome/components/uart/uart.h"
 #include "esphome/components/voltage_sampler/voltage_sampler.h"
 #include "esphome/core/component.h"
 #include "esphome/core/hal.h"
@@ -66,10 +67,10 @@ struct RodTank {
   std::vector<esphome::voltage_sampler::VoltageSampler *> rods;  // lowest rod first
 };
 
-class CamperIo : public esphome::Component, public esphome::modbus::ModbusServerDevice {
+class CamperIo : public esphome::Component {
  public:
   // --- called by generated code before setup() ---
-  void set_version(const char *version) { server_.state.firmware = version; }
+  void set_version(const char *version) { panel_.state.firmware = version; }
   void add_probe(ValueProbe *probe, Schedule schedule, bool enabled);
   /// Read this component whenever the probe is due.
   void add_poll(ValueProbe *probe, esphome::PollingComponent *component);
@@ -77,6 +78,7 @@ class CamperIo : public esphome::Component, public esphome::modbus::ModbusServer
   void add_rod_tank(ValueProbe *probe, esphome::GPIOPin *common, esphome::GPIOPin *drive,
                     std::initializer_list<esphome::voltage_sampler::VoltageSampler *> rods);
   void set_main_input(esphome::binary_sensor::BinarySensor *input) { main_input_ = input; }
+  void set_display_uart(esphome::uart::UARTComponent *uart) { display_uart_ = uart; }
   void set_pump_pin(esphome::GPIOPin *pin) { pump_pin_ = pin; }
   void set_buzzer_pin(esphome::GPIOPin *pin) { buzzer_pin_ = pin; }
   void set_ble_tracker(esphome::esp32_ble_tracker::ESP32BLETracker *tracker) { ble_ = tracker; }
@@ -94,12 +96,6 @@ class CamperIo : public esphome::Component, public esphome::modbus::ModbusServer
   void dump_config() override;
   /// Last chance to save the graph data before a planned restart.
   void on_shutdown() override;
-
-  // --- requests from the screen ---
-  esphome::modbus::ResponseStatus on_read_registers(uint16_t address, uint16_t count,
-                                                    esphome::modbus::RegisterValues &registers) override;
-  esphome::modbus::ResponseStatus on_write_registers(uint16_t address,
-                                                     const esphome::modbus::RegisterValues &registers) override;
 
  private:
   struct Scheduled {
@@ -120,7 +116,7 @@ class CamperIo : public esphome::Component, public esphome::modbus::ModbusServer
   void every_second_(uint32_t now);
   void every_minute_(uint32_t now);
   void publish_(uint32_t now, bool with_discovery);
-  void install_update_();
+  void request_update_();
   void beep_(uint8_t times) { beeps_ = times * 2; }
 
   EspStorage storage_;
@@ -132,7 +128,10 @@ class CamperIo : public esphome::Component, public esphome::modbus::ModbusServer
   PumpOutput pump_{[this](bool on) {
     if (pump_pin_ != nullptr) pump_pin_->digital_write(on);
   }};
-  IoServer server_{registry_, settings_, history_, pump_};
+  Panel panel_{registry_, settings_, history_, pump_};
+  PanelDisplay display_{panel_, [this](const std::string &bytes) {
+    display_uart_->write_array(reinterpret_cast<const uint8_t *>(bytes.data()), bytes.size());
+  }};
   AlarmMonitor alarms_;
   LowBatteryGuard low_battery_;
   GpsScheduler gps_schedule_;
@@ -140,6 +139,7 @@ class CamperIo : public esphome::Component, public esphome::modbus::ModbusServer
 
   std::vector<Scheduled> scheduled_;
   std::vector<RodTank> tanks_;
+  esphome::uart::UARTComponent *display_uart_ = nullptr;
   esphome::binary_sensor::BinarySensor *main_input_ = nullptr;
   esphome::GPIOPin *pump_pin_ = nullptr;
   esphome::GPIOPin *buzzer_pin_ = nullptr;
@@ -151,11 +151,13 @@ class CamperIo : public esphome::Component, public esphome::modbus::ModbusServer
 
   uint32_t second_ms_ = 0, minute_ms_ = 0, hour_ms_ = 0;
   uint32_t ble_ms_ = 0, publish_ms_ = 0, update_check_ms_ = 0;
-  uint32_t starter_ms_ = 0;
+  uint32_t install_ms_ = 0;
+  uint32_t display_errors_ = 0;
   bool ble_started_ = false, update_checked_ = false;
   bool gps_on_ = true;  // the receiver starts together with the board
   bool mqtt_was_connected_ = false, discovery_needed_ = true;
-  bool update_refused_ = false, auto_tried_ = false;
+  bool update_refused_ = false, auto_tried_ = false, installing_ = false;
+  bool display_connected_ = false;
   uint8_t beeps_ = 0;  // remaining half beeps
   uint32_t beep_ms_ = 0;
 };

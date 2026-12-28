@@ -1,6 +1,6 @@
 // output_module.h - optional switched outputs, today only the water pump.
 //
-// Used by: the I/O node, which has the final say. The 12V main is not here: only
+// Used by: camper_io and the pages. The 12V main is not here: only
 // the physical button switches it.
 #pragma once
 
@@ -25,7 +25,7 @@ class OutputModule {
 };
 
 /// Water pump. Safety rules: off at boot, off when the feature is off, off after a
-/// time limit, off when the screen disappears without having announced its sleep.
+/// time limit, off when the display stops answering without having been put to sleep.
 /// A forgotten or unreachable pump could otherwise empty the tank into the camper.
 class PumpOutput : public OutputModule {
  public:
@@ -56,7 +56,7 @@ class PumpOutput : public OutputModule {
     if (on_ && now_ms - started_ms_ >= limit_ms_) switch_(false);
   }
 
-  /// The screen stopped answering. announced: it said before that it would sleep.
+  /// The display stopped answering. announced: it was put to sleep on purpose.
   void link_lost(bool announced) {
     if (!announced) switch_(false);
   }

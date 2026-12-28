@@ -1,8 +1,7 @@
 // settings.h - every user setting, with its limits, default and "Saver" value.
 //
-// Used by: both nodes. The I/O node owns and saves the values; the screen shows
-// them and uses the same table for labels and limits. To add a setting: append an
-// id and a row in settings.cpp. The menu, limit check, storage and Modbus follow.
+// Used by: the whole program. To add a setting: append an id and a row in
+// settings.cpp. The menu, limit check and storage follow.
 #pragma once
 
 #include <array>
@@ -13,7 +12,7 @@
 
 namespace camper {
 
-/// Ids are stored in flash and sent over Modbus: append new ones, never renumber.
+/// Ids are stored in flash: append new ones, never renumber.
 enum class SettingId : uint8_t {
   BRIGHTNESS = 0,
   NIGHT_MODE,
@@ -21,7 +20,6 @@ enum class SettingId : uint8_t {
   NIGHT_START,
   NIGHT_END,
   SCREEN_OFF_S,
-  DEEP_SLEEP_MIN,
   SLEEP_ON_MAIN_OFF,
   BLE_INTERVAL_MIN,
   TANK_INTERVAL_MIN,
@@ -56,7 +54,7 @@ enum class SettingFormat : uint8_t {
 /// How "Saver" and low-battery saving change a setting.
 enum class SaverRule : uint8_t {
   KEEP,     // not a power setting
-  AT_MOST,  // use the lower of the user's value and saver_value (0 = never counts as highest)
+  AT_MOST,  // use the lower of the user's value and saver_value
   AT_LEAST, // use the higher of the two
 };
 
@@ -74,7 +72,7 @@ struct SettingInfo {
   int32_t saver_value = 0;
 };
 
-/// Description of a setting. Works on both nodes without a Settings object.
+/// Description of a setting.
 const SettingInfo &setting_info(SettingId id);
 /// True if value is allowed for this setting.
 bool setting_valid(SettingId id, int32_t value);

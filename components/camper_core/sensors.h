@@ -1,6 +1,6 @@
 // sensors.h - turns raw electrical measurements into useful values.
 //
-// Used by: the I/O node. Covers the CBE tank rods, resistive temperature probes
+// Used by: camper_io. Covers the CBE tank rods, resistive temperature probes
 // and voltage dividers. Pure functions, so every case is unit tested.
 #pragma once
 

@@ -1,4 +1,4 @@
-# network.yaml - Wi-Fi, Bluetooth receiver and internet time of the I/O node.
+# network.yaml - Wi-Fi, Bluetooth receiver and internet time of the panel.
 #
 # The camper only makes outgoing connections. Do not add `api:`, `web_server:`,
 # `captive_portal:` or a Wi-Fi `ap:`: each of them lets others connect to it.

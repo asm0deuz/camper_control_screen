@@ -16,9 +16,6 @@
 namespace camper {
 
 using esphome::millis;
-using esphome::modbus::ExceptionCode;
-using esphome::modbus::RegisterValues;
-using esphome::modbus::ResponseStatus;
 
 static const char *const TAG = "camper_io";
 
@@ -103,7 +100,7 @@ void CamperIo::setup() {
     tank.drive->digital_write(false);
   }
 
-  server_.state.dev_upload = upload_gate_->is_open();
+  panel_.state.dev_upload = upload_gate_->is_open();
   settings_.begin();
   registry_.begin();
   apply_settings_();
@@ -113,22 +110,22 @@ void CamperIo::setup() {
   }
   history_.on_point = [this](const HistoryRecord &r) { log_.add(r); };
 
-  server_.on_settings_changed = [this] { apply_settings_(); };
-  server_.on_refresh = [this] {
+  panel_.on_settings_changed = [this] { apply_settings_(); };
+  panel_.on_refresh = [this] {
     for (auto &s : scheduled_) s.started = false;  // everything is due now
     ble_started_ = false;
     gps_schedule_.refresh();
   };
-  server_.on_set_time = [](int64_t epoch) {
+  panel_.on_set_time = [](int64_t epoch) {
     const timeval tv{static_cast<time_t>(epoch), 0};
     settimeofday(&tv, nullptr);
   };
-  server_.on_check_update = [this] {
+  panel_.on_check_update = [this] {
     update_refused_ = false;
     update_->check();
   };
-  server_.on_install_update = [this] { install_update_(); };
-  server_.on_dev_upload = [this](bool on) { upload_gate_->restart(on); };
+  panel_.on_install_update = [this] { request_update_(); };
+  panel_.on_dev_upload = [this] { upload_gate_->restart(!upload_gate_->is_open()); };
 }
 
 void CamperIo::on_shutdown() {
@@ -137,7 +134,7 @@ void CamperIo::on_shutdown() {
 }
 
 void CamperIo::dump_config() {
-  ESP_LOGCONFIG(TAG, "Camper I/O node %s: %u probes, history %" PRIu32 " kB, graphs use %u bytes", server_.state.firmware.c_str(),
+  ESP_LOGCONFIG(TAG, "Camper panel %s: %u probes, history %" PRIu32 " kB, graphs use %u bytes", panel_.state.firmware.c_str(),
                 (unsigned) registry_.size(), flash_.size() / 1024, (unsigned) history_.memory_bytes());
 }
 
@@ -242,7 +239,7 @@ void CamperIo::gps_tick_(uint32_t now) {
   if (!time_valid(::time(nullptr)) && data.has(esphome::gps::GPS_FIELD_DATE)) {
     const int64_t epoch =
         days_from_civil(data.year, data.month, data.day) * 86400 + data.hour * 3600 + data.minute * 60 + data.second;
-    if (time_valid(epoch)) server_.on_set_time(epoch);
+    if (time_valid(epoch)) panel_.on_set_time(epoch);
   }
 }
 
@@ -250,6 +247,9 @@ void CamperIo::gps_tick_(uint32_t now) {
 
 void CamperIo::loop() {
   const uint32_t now = millis();
+  uint8_t byte;
+  while (display_uart_->available() > 0 && display_uart_->read_byte(&byte)) display_.receive(byte, now);
+  display_.tick(now);
   read_probes_(now);
   if (now - second_ms_ >= 1000) {
     second_ms_ = now;
@@ -270,9 +270,8 @@ void CamperIo::loop() {
 void CamperIo::every_second_(uint32_t now) {
   gps_tick_(now);
   pump_.tick(now);
-  server_.tick(now);
 
-  SystemState &state = server_.state;
+  SystemState &state = panel_.state;
   const time_t epoch = ::time(nullptr);
   state.epoch = time_valid(epoch) ? epoch : 0;
   state.main_known = main_input_->has_state();
@@ -312,8 +311,14 @@ void CamperIo::every_second_(uint32_t now) {
     publish_ms_ = now - 86400000;  // tell the phone at once
   }
 
-  // Report the state of the update to the screen.
-  using protocol::UpdateState;
+  // Nothing else runs while the firmware is downloaded, so give the page time to say so.
+  if (installing_ && now - install_ms_ >= 2000) {
+    installing_ = false;
+    pump_.command(false, now);  // somebody may have started it in the meantime
+    update_->perform(false);
+  }
+
+  // Report the state of the update to the pages.
   switch (update_->state) {
     case esphome::update::UPDATE_STATE_AVAILABLE:
       state.update = update_refused_ ? UpdateState::REFUSED : UpdateState::AVAILABLE;
@@ -321,13 +326,28 @@ void CamperIo::every_second_(uint32_t now) {
       // Once per daily check: a file that fails to install must not be tried for ever.
       if (settings_.get(SettingId::AUTO_UPDATE) && !auto_tried_) {
         auto_tried_ = true;
-        install_update_();
+        request_update_();
       }
       break;
     case esphome::update::UPDATE_STATE_INSTALLING: state.update = UpdateState::INSTALLING; break;
     default:
       state.update = update_->status_has_error() ? UpdateState::FAILED : UpdateState::NONE;
       state.new_firmware.clear();
+  }
+
+  if (installing_) state.update = UpdateState::INSTALLING;
+
+  if (display_.link().connected() != display_connected_) {
+    display_connected_ = display_.link().connected();
+    if (display_connected_) {
+      ESP_LOGI(TAG, "Display connected");
+    } else if (display_.on()) {
+      ESP_LOGW(TAG, "Display does not answer: check its wires and nextion/README.md");
+    }
+  }
+  if (display_.link().errors() != display_errors_) {
+    display_errors_ = display_.link().errors();
+    ESP_LOGW(TAG, "Display refused %" PRIu32 " commands: are its fonts loaded?", display_errors_);
   }
 
   if (state.wifi && time_valid(epoch) && (!update_checked_ || now - update_check_ms_ >= UPDATE_CHECK_MS)) {
@@ -340,14 +360,14 @@ void CamperIo::every_second_(uint32_t now) {
 
   // Send data more often while somebody is using the panel.
   const uint32_t interval =
-      server_.screen_active() ? 60000 : settings_.effective(SettingId::PHONE_INTERVAL_MIN) * 60000;
+      display_.on() ? 60000 : settings_.effective(SettingId::PHONE_INTERVAL_MIN) * 60000;
   if (state.mqtt && !mqtt_was_connected_) discovery_needed_ = true;
   mqtt_was_connected_ = state.mqtt;
   if (state.mqtt && (discovery_needed_ || now - publish_ms_ >= interval)) publish_(now, discovery_needed_);
 }
 
 void CamperIo::every_minute_(uint32_t now) {
-  const int64_t epoch = server_.state.epoch;
+  const int64_t epoch = panel_.state.epoch;
   if (epoch == 0) return;  // never store points with a wrong date
   const int zone = settings_.get(SettingId::TIME_ZONE);
   const auto day = static_cast<int32_t>((epoch + utc_offset(epoch, zone)) / 86400);
@@ -383,40 +403,26 @@ void CamperIo::publish_(uint32_t now, bool with_discovery) {
     options.send_location = location;
     // Three missed messages before the phone shows "unavailable".
     options.expire_s = settings_.effective(SettingId::PHONE_INTERVAL_MIN) * 60 * 3 + 60;
-    options.firmware = server_.state.firmware;
+    options.firmware = panel_.state.firmware;
     for (const auto &m : discovery_messages(registry_, options)) ok &= send(m);
   }
-  ok &= send(state_message(registry_, server_.state.main_on, pump_.is_on(), server_.state.alarms, now));
+  ok &= send(state_message(registry_, panel_.state.main_on, pump_.is_on(), panel_.state.alarms, now));
   for (const auto &m : location_messages(registry_, location, now)) ok &= send(m);
   if (ok) discovery_needed_ = false;
   publish_ms_ = now;
 }
 
-void CamperIo::install_update_() {
+void CamperIo::request_update_() {
   // A restart would stop the pump without warning, and a battery that dies during an
   // update leaves the panel dead until somebody comes with a cable.
-  if (pump_.is_on() || (server_.state.alarms & alarm_bit(Alarm::LOW_BATTERY)) != 0) {
+  if (pump_.is_on() || (panel_.state.alarms & alarm_bit(Alarm::LOW_BATTERY)) != 0) {
     ESP_LOGW(TAG, "Update refused: pump running or battery low");
     update_refused_ = true;
     return;
   }
   update_refused_ = false;
-  update_->perform(false);
-}
-
-// ---------------------------------------------------------- Modbus requests ---
-
-ResponseStatus CamperIo::on_read_registers(uint16_t address, uint16_t count, RegisterValues &registers) {
-  uint16_t values[protocol::MAX_READ];
-  if (!server_.read(address, count, values, millis())) return ExceptionCode::ILLEGAL_DATA_ADDRESS;
-  for (uint16_t i = 0; i < count; i++) registers.push_back(values[i]);
-  return std::nullopt;
-}
-
-ResponseStatus CamperIo::on_write_registers(uint16_t address, const RegisterValues &registers) {
-  const std::span<const uint16_t> values(registers.begin(), registers.size());
-  if (!server_.write(address, values, millis())) return ExceptionCode::ILLEGAL_DATA_VALUE;
-  return std::nullopt;
+  installing_ = true;
+  install_ms_ = millis();
 }
 
 }  // namespace camper

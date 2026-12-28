@@ -211,7 +211,6 @@ TEST(Settings, PlanDefaults) {
   FakeStorage storage;
   Settings s(storage);
   EXPECT_EQ(s.get(SettingId::SCREEN_OFF_S), 60);
-  EXPECT_EQ(s.get(SettingId::DEEP_SLEEP_MIN), 10);
   EXPECT_EQ(s.get(SettingId::PUMP_FEATURE), 0);
   EXPECT_EQ(s.get(SettingId::SEND_LOCATION), 0);
   EXPECT_EQ(s.get(SettingId::AUTO_UPDATE), 0);
@@ -254,17 +253,17 @@ TEST(Settings, PresetsAreRecognisedAndKeepPersonalChoices) {
 TEST(Settings, LowBatterySavesWithoutForgettingTheUsersChoice) {
   FakeStorage storage;
   Settings s(storage);
-  s.set(SettingId::DEEP_SLEEP_MIN, 0);  // never
+  s.set(SettingId::SLEEP_ON_MAIN_OFF, 0);
   s.set(SettingId::TANK_INTERVAL_MIN, 20);
   s.set(SettingId::SCREEN_OFF_S, 15);   // already better than Saver
   s.set_low_battery(true);
-  EXPECT_EQ(s.effective(SettingId::DEEP_SLEEP_MIN), 2);
+  EXPECT_EQ(s.effective(SettingId::SLEEP_ON_MAIN_OFF), 1);
   EXPECT_EQ(s.effective(SettingId::TANK_INTERVAL_MIN), 60);
   EXPECT_EQ(s.effective(SettingId::SCREEN_OFF_S), 15);
   EXPECT_EQ(s.effective(SettingId::TIME_ZONE), 1);
   EXPECT_EQ(s.get(SettingId::TANK_INTERVAL_MIN), 20);
   s.set_low_battery(false);
-  EXPECT_EQ(s.effective(SettingId::DEEP_SLEEP_MIN), 0);
+  EXPECT_EQ(s.effective(SettingId::SLEEP_ON_MAIN_OFF), 0);
 }
 TEST(Settings, StepsStayWithinLimitsAndChoices) {
   EXPECT_EQ(setting_step(SettingId::SCREEN_OFF_S, 60, 1), 75);

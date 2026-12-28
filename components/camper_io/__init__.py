@@ -1,6 +1,6 @@
-"""camper_io: connects camper_core to the hardware of the I/O node.
+"""camper_io: connects camper_core to the hardware.
 
-Used by: io-node.yaml and the files in packages/. Each file in packages/probes/ adds
+Used by: camper.yaml and the files in packages/. Each file in packages/probes/ adds
 its own entries to the `probes` list; ESPHome joins the lists.
 """
 
@@ -13,8 +13,8 @@ from esphome.components import (
     esp32,
     esp32_ble_tracker,
     gps,
-    modbus,
     sensor,
+    uart,
     voltage_sampler,
 )
 from esphome.components.http_request.update import HttpRequestUpdate
@@ -22,12 +22,12 @@ import esphome.config_validation as cv
 from esphome.const import CONF_ID, CONF_NAME, CONF_SENSOR
 from esphome.core import CORE
 
-DEPENDENCIES = ["esp32", "modbus", "mqtt", "wifi", "camper_upload"]
+DEPENDENCIES = ["esp32", "uart", "mqtt", "wifi", "camper_upload"]
 AUTO_LOAD = ["camper_core", "sensor", "binary_sensor", "voltage_sampler"]
 
 camper_ns = cg.global_ns.namespace("camper")
 UploadGate = camper_ns.class_("UploadGate", cg.Component)
-CamperIo = camper_ns.class_("CamperIo", cg.Component, modbus.ModbusServerDevice)
+CamperIo = camper_ns.class_("CamperIo", cg.Component)
 ValueProbe = camper_ns.class_("ValueProbe")
 ProbeInfo = camper_ns.struct("ProbeInfo")
 Channel = camper_ns.struct("Channel")
@@ -81,10 +81,11 @@ CONF_GPS_PROBE = "gps_probe"
 CONF_UPDATE_ID = "update_id"
 CONF_UPLOAD_GATE_ID = "upload_gate_id"
 CONF_VERSION = "version"
+CONF_DISPLAY_UART = "display_uart"
 
 CHANNEL_SCHEMA = cv.Schema(
     {
-        # Lengths are limited by the Modbus table, see protocol.h.
+        # Longer names do not fit on the pages.
         cv.Required(CONF_NAME): cv.All(cv.string_strict, cv.Length(min=1, max=15)),
         cv.Required(CONF_QUANTITY): cv.enum(QUANTITIES, lower=True),
         cv.Optional(CONF_ROLE, default="none"): cv.enum(ROLES, lower=True),
@@ -157,23 +158,18 @@ CONFIG_SCHEMA = cv.All(
             cv.GenerateID(esp32_ble_tracker.CONF_ESP32_BLE_ID): cv.use_id(
                 esp32_ble_tracker.ESP32BLETracker
             ),
+            cv.Required(CONF_DISPLAY_UART): cv.use_id(uart.UARTComponent),
             cv.Required(CONF_UPDATE_ID): cv.use_id(HttpRequestUpdate),
             cv.GenerateID(CONF_UPLOAD_GATE_ID): cv.use_id(UploadGate),
         }
-    )
-    .extend(cv.COMPONENT_SCHEMA)
-    .extend(modbus.modbus_device_schema(0x01, role="server")),
+    ).extend(cv.COMPONENT_SCHEMA),
     _unique_numbers,
 )
-
-FINAL_VALIDATE_SCHEMA = modbus.final_validate_modbus_device("camper_io", role="server")
-
 
 async def to_code(config):
     """Generate the setup calls for the hub, its probes and its pins."""
     var = cg.new_Pvariable(config[CONF_ID])
     await cg.register_component(var, config)
-    await modbus.register_modbus_server_device(var, config)
     cg.add(var.set_version(config[CONF_VERSION]))
 
     for probe in config[CONF_PROBES]:
@@ -225,6 +221,7 @@ async def to_code(config):
         )
 
     cg.add(var.set_main_input(await cg.get_variable(config[CONF_MAIN_INPUT])))
+    cg.add(var.set_display_uart(await cg.get_variable(config[CONF_DISPLAY_UART])))
     cg.add(var.set_pump_pin(await cg.gpio_pin_expression(config[CONF_PUMP_PIN])))
     cg.add(var.set_buzzer_pin(await cg.gpio_pin_expression(config[CONF_BUZZER_PIN])))
     cg.add(

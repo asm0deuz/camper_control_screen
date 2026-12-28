@@ -1,22 +1,22 @@
-# io-node.yaml - the always-on ESP32 behind the panel.
+# camper.yaml - the panel: one ESP32 behind a Nextion display.
 #
-# It reads all probes, keeps the history, watches the alarms and sends data to the
-# phone. The screen (screen.yaml) only displays what this node knows.
+# It reads all probes, keeps the history, watches the alarms, draws the pages and sends
+# data to the phone. The display only shows what it is told; see nextion/README.md.
 # Board: ESP32-S3-DevKitC-1 N16R8 (16 MB flash, 8 MB PSRAM). Wiring: docs/wiring.md.
 #
 # To leave a probe out of the firmware, remove its line under `packages`. To only
 # switch it off, use Settings > Probes on the panel.
 
 substitutions:
-  node_name: camper-io
-  version: "0.1.0"   # raise at every release: updates compare this number
+  node_name: camper-panel
+  version: "0.2.0"   # raise at every release: updates compare this number
 
 packages:
-  io_board: !include packages/io-board.yaml
+  board: !include packages/board.yaml
+  display: !include packages/display.yaml
   network: !include packages/network.yaml
   phone: !include packages/mqtt.yaml
   updates: !include packages/ota.yaml
-  link: !include packages/modbus-server.yaml
   # Probes: one file each, see docs/adding-a-probe.md.
   battery: !include packages/probes/battery.yaml
   ebl_current: !include packages/probes/ebl-current.yaml
@@ -39,6 +39,7 @@ camper_io:
   id: panel
   version: ${version}
   update_id: firmware_update
+  display_uart: display_uart
   main_input: main_12v
   pump_pin: GPIO11    # to the optional pump switch; keep a 10 kOhm resistor to minus
   buzzer_pin: GPIO12  # active buzzer through a transistor

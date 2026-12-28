@@ -1,6 +1,7 @@
 # Image for ./test.sh: the pinned ESPHome plus what the unit tests need.
 # Keep the ESPHome version equal to ESPHOME_VERSION in test.sh.
+# After a change here, raise IMAGE_REVISION in test.sh.
 ARG ESPHOME_VERSION
 FROM ghcr.io/esphome/esphome:${ESPHOME_VERSION}
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    cmake libgtest-dev gcovr libsdl2-dev && rm -rf /var/lib/apt/lists/*
+    cmake libgtest-dev gcovr fonts-liberation && rm -rf /var/lib/apt/lists/*

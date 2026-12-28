@@ -1,6 +1,6 @@
 # Adding a probe
 
-Screen, graphs, alarms, Modbus and phone all work from the list of probes. A new probe
+Screen, graphs, alarms and phone all work from the list of probes. A new probe
 needs no change in any of them.
 
 ## A type that ESPHome supports
@@ -34,14 +34,13 @@ Example: a DS18B20 thermometer in the fridge.
            - {name: Fridge, quantity: temperature, min: -30, max: 50, on_home: true, sensor: fridge_temperature}
    ```
 
-2. Add it to `packages:` in `io-node.yaml`:
+2. Add it to `packages:` in `camper.yaml`:
 
    ```yaml
    fridge: !include packages/probes/fridge.yaml
    ```
 
-3. Run `./test.sh`, raise `version` and install the update on the I/O node. The screen
-   needs no update.
+3. Run `./test.sh`, raise `version` and install the update.
 
 ### The fields
 
@@ -57,7 +56,7 @@ Example: a DS18B20 thermometer in the fridge.
 | `on_home` | Show a tile on the home page |
 | `history` | Record for the graphs, on by default |
 
-At most 8 channels per probe and 64 in total.
+At most 8 channels per probe.
 
 ## A new kind of measurement
 
@@ -72,4 +71,4 @@ which every probe type must pass.
 ## A new quantity
 
 Append it to `Quantity` in `probe.h`, with its unit, decimals and `history_scale()`, and to
-the list in `components/camper_io/__init__.py`. Then update **both** nodes.
+the list in `components/camper_io/__init__.py`.

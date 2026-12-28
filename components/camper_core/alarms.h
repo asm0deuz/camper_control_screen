@@ -1,6 +1,6 @@
 // alarms.h - decides which warnings are active.
 //
-// Used by: the I/O node (buzzer, phone) and, for the names, the screen.
+// Used by: camper_io (buzzer, phone) and the pages (names).
 #pragma once
 
 #include <cstdint>
@@ -10,8 +10,8 @@
 
 namespace camper {
 
-/// Bit numbers in the alarm mask. Sent over Modbus: append only.
-enum class Alarm : uint8_t { LOW_BATTERY = 0, WASTE_FULL = 1, LOW_GAS = 2, FROST = 3, LINK_LOST = 4, COUNT };
+/// Bit numbers in the alarm mask. The phone uses them too: append only.
+enum class Alarm : uint8_t { LOW_BATTERY = 0, WASTE_FULL = 1, LOW_GAS = 2, FROST = 3, COUNT };
 
 inline const char *alarm_name(Alarm a) {
   switch (a) {
@@ -19,7 +19,6 @@ inline const char *alarm_name(Alarm a) {
     case Alarm::WASTE_FULL: return "Waste water tank full";
     case Alarm::LOW_GAS: return "Gas low";
     case Alarm::FROST: return "Frost outside";
-    case Alarm::LINK_LOST: return "No connection to the I/O board";
     default: return "";
   }
 }

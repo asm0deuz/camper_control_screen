@@ -1,0 +1,11 @@
+# display.yaml - serial connection to the Nextion display.
+#
+# Our TX goes to the display's RX (yellow wire) and our RX to its TX (blue wire). Both
+# sides use 3.3 V signals. The speed is also set in nextion/Program.s: change both.
+
+uart:
+  - id: display_uart
+    tx_pin: GPIO17
+    rx_pin: GPIO18
+    baud_rate: 230400
+    rx_buffer_size: 1024  # answers that arrive while the loop is busy

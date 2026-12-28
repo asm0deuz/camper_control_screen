@@ -1,6 +1,6 @@
 // gps_logic.h - when to take a GPS fix and whether the camper is moving.
 //
-// Used by: the I/O node. The receiver sleeps between fixes to save power.
+// Used by: camper_io. The receiver sleeps between fixes to save power.
 #pragma once
 
 #include <array>
@@ -21,10 +21,6 @@ inline double distance_m(double lat1, double lon1, double lat2, double lon2) {
   const double y = (lat2 - lat1) * RAD;
   return EARTH_M * std::sqrt(x * x + y * y);
 }
-
-/// Degrees to the whole number used on Modbus (1e-7 degree, about 1 cm).
-inline int32_t degrees_to_e7(double degrees) { return static_cast<int32_t>(std::llround(degrees * 1e7)); }
-inline double e7_to_degrees(int32_t e7) { return e7 / 1e7; }
 
 /// Message that puts a u-blox receiver to sleep until it sees activity on its serial
 /// input: UBX-RXM-PMREQ, version 0, "backup" and "force" flags, wake-up on RX. Any

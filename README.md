@@ -1,25 +1,27 @@
 # Camper control panel (Hymer E700)
 
-Replaces the Schaudt control panel of a Hymer E700 with a 4" touch screen. The Schaudt
+Replaces the Schaudt control panel of a Hymer E700 with a 5" touch screen. The Schaudt
 EBL 105-2 stays: it keeps the fuses, the charger and the relays.
 
 The panel shows both batteries, fresh and waste water, gas (Mopeka), Victron SmartSolar,
 Orion Smart and Phoenix, inside and outside temperature, graphs, date and time, and the
 GPS position. Home Assistant at home shows the same data on a phone.
 
-![Home page of the simulator](docs/images/home.png)
+![Home page, drawn from the real display commands](docs/images/home.png)
 
 **Status: the software compiles and its logic is tested, but nothing has run on real
 hardware yet.** Search the project for `TODO(survey)` to see what must be measured first.
 
-## Two boards
+## Hardware
 
-| Board | File | Job |
-|---|---|---|
-| I/O node, always on | `io-node.yaml` | Reads all probes, keeps the history, watches alarms, sends data to the phone |
-| Screen, sleeps when unused | `screen.yaml` (revision V4), `screen-v3.yaml` (V1 to V3) | Shows the pages, sends commands over RS485 |
+| Part | Job |
+|---|---|
+| ESP32-S3-DevKitC-1 N16R8, always on (`camper.yaml`) | Reads all probes, keeps the history, watches alarms, draws the pages, sends data to the phone |
+| Nextion NX8048K050, sleeps when unused | Shows what the ESP32 draws, reports touches, keeps the time during a power cut |
 
-The 12V main is switched only by a physical button. The boards show its state and have no
+The display needs a small file that you make once: see [nextion/](nextion/README.md).
+
+The 12V main is switched only by a physical button. The panel shows its state and has no
 way to change it.
 
 ## Commands
@@ -28,11 +30,11 @@ Only `podman` is needed.
 
 | Command | Does |
 |---|---|
-| `./test.sh` | Unit tests, then compiles all firmware (about 1 minute; longer the first time) |
+| `./test.sh` | Unit tests, page pictures, then compiles the firmware (about 1 minute; longer the first time) |
 | `./test.sh --unit` | Unit tests only |
 | `./test.sh --coverage` | Unit tests with coverage |
-| `./test.sh --screenshots` | Draws every page with simulated probes to `.build/screenshots/` |
-| `./tools/make-update.sh io-node` | Prepares an update to download from the camper |
+| `./test.sh --screenshots` | Draws every page with simulated probes to `.build/screenshots/`, and checks that all text fits |
+| `./tools/make-update.sh` | Prepares an update to download from the camper |
 
 Before the first upload, copy `secrets.yaml.example` to `secrets.yaml` and fill it in.
 Built firmware contains those passwords: never publish it.
@@ -41,13 +43,12 @@ Built firmware contains those passwords: never publish it.
 
 | Path | Contents |
 |---|---|
-| `components/camper_core/` | All decisions and calculations, without hardware. Unit tested |
-| `components/camper_io/` | Connects the core to the I/O node's hardware |
-| `components/camper_ui/`, `camper_screen/` | The pages, and the screen node's hardware |
+| `components/camper_core/` | All decisions, calculations and pages, without hardware. Unit tested |
+| `components/camper_io/` | Connects the core to the hardware |
 | `components/camper_upload/` | Keeps the development upload port closed |
-| `components/camper_sim/` | Simulated camper for the screenshots |
 | `packages/`, `packages/probes/` | Pins and settings, one file per probe |
-| `tests/` | Unit tests |
+| `nextion/` | How to make the file for the display |
+| `tests/` | Unit tests, a simulated display and the page pictures |
 | `homeassistant/` | Dashboard and alerts for the phone |
 | `hardware/` | 3D-printed parts |
 
@@ -55,9 +56,9 @@ Built firmware contains those passwords: never publish it.
 
 - [EBL plug and survey](docs/ebl-pinout.md): what to measure before connecting anything
 - [Wiring](docs/wiring.md)
+- [File for the display](nextion/README.md)
 - [Adding a probe](docs/adding-a-probe.md)
 - [Phone access](docs/phone-access.md)
 - [Updating](docs/updating.md)
-- [Modbus registers](docs/modbus-map.md)
 
 The Victron decoder (`esphome-victron_ble`, downloaded during the build) is GPL-3.0.

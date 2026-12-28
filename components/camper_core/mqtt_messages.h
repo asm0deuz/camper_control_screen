@@ -1,6 +1,6 @@
 // mqtt_messages.h - the messages that make the camper appear in Home Assistant.
 //
-// Used by: the I/O node. Home Assistant creates its entities from the "discovery"
+// Used by: camper_io. Home Assistant creates its entities from the "discovery"
 // messages, which are built from the probe registry. A new probe therefore shows
 // up on the phone by itself.
 //

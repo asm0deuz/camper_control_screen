@@ -1,6 +1,6 @@
 // history.h - stores graph data for the last hour, day, week and month.
 //
-// Used by: the I/O node (stores) and the screen (range names and scales).
+// Used by: camper_io (stores) and the graph page (reads).
 //
 // Every channel has one ring buffer per range. A point belongs to a "slot": the
 // time divided by the length of the range's step. A ring only holds the newest
@@ -16,7 +16,7 @@
 
 namespace camper {
 
-/// Ranges of a graph. Stored in flash and sent over Modbus: never renumber.
+/// Ranges of a graph. Stored in flash: never renumber.
 enum class Range : uint8_t { HOUR = 0, DAY = 1, WEEK = 2, MONTH = 3, DAILY_YIELD = 4, COUNT };
 
 struct RangeInfo {

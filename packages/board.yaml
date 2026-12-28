@@ -1,11 +1,11 @@
-# io-board.yaml - chip settings and shared inputs of the I/O node.
+# board.yaml - chip settings and shared inputs of the ESP32.
 #
 # Pins to stay away from on the ESP32-S3 N16R8: 0, 3, 45, 46 (boot options), 19 and
 # 20 (USB), 26 to 37 (flash and PSRAM).
 
 esphome:
   name: ${node_name}
-  project: {name: camper.io, version: "${version}"}
+  project: {name: camper.panel, version: "${version}"}
 
 esp32:
   variant: esp32s3
@@ -46,8 +46,8 @@ ads1115:
 binary_sensor:
   # EBL plug pin 5: about 12 V while the main relay is on. A 100 k / 27 k divider
   # brings 14.4 V down to 3.06 V. This is an input only: nothing on this board can
-  # switch the main. It is not a probe, because it also controls when the screen
-  # sleeps and must therefore always be there.
+  # switch the main. It is not a probe, because it also controls when the display
+  # turns off and must therefore always be there.
   - platform: gpio
     id: main_12v
     pin: {number: GPIO10, mode: {input: true, pulldown: true}}

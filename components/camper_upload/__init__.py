@@ -1,6 +1,6 @@
 """camper_upload: keeps ESPHome's upload port closed until it is asked for.
 
-Used by: both nodes. See camper_upload.h for how it works.
+Used by: camper_io. See camper_upload.h for how it works.
 """
 
 import esphome.codegen as cg

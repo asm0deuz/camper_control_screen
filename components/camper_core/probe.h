@@ -1,10 +1,10 @@
 // probe.h - the one interface every data source implements.
 //
-// Used by: both nodes. Depends on: nothing but the C++ standard library.
+// Used by: the whole program. Depends on: nothing but the C++ standard library.
 //
 // A "probe" is one physical device (a battery sense wire, a tank, the MPPT...).
 // It has one or more "channels", each a single value. Screen, history, alarms,
-// Modbus and MQTT only ever use this interface, so a new probe type never needs
+// and MQTT only ever use this interface, so a new probe type never needs
 // changes there. See docs/adding-a-probe.md.
 #pragma once
 
@@ -17,7 +17,6 @@
 namespace camper {
 
 /// What a value measures. Decides its unit, decimals and storage scale.
-/// The numbers travel over Modbus: append new ones, never renumber.
 enum class Quantity : uint8_t {
   NONE = 0,
   VOLTAGE = 1,      // V
@@ -37,7 +36,6 @@ enum class Quantity : uint8_t {
 
 /// What a value means in the camper. Alarms and the home page look for a role
 /// instead of a probe type, so any probe can fill it.
-/// The numbers travel over Modbus: append new ones, never renumber.
 enum class Role : uint8_t {
   NONE = 0,
   LEISURE_VOLTAGE = 1,
@@ -55,7 +53,7 @@ enum class Role : uint8_t {
 };
 
 /// Whether a value can be trusted. A problem is always a status and never a
-/// made-up number. The numbers travel over Modbus.
+/// made-up number.
 enum class Status : uint8_t {
   OK = 0,
   NO_DATA = 1,   // nothing received since start
@@ -113,7 +111,7 @@ class Probe {
   virtual void set_stale_ms(uint32_t stale_ms) = 0;
 };
 
-/// Highest number of channels per probe. History keys and Modbus rely on it.
+/// Highest number of channels per probe. History keys rely on it.
 inline constexpr uint8_t MAX_CHANNELS = 8;
 
 /// Ready-made probe that is fed with values from outside, for example by any

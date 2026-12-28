@@ -14,7 +14,7 @@ yet.** Fill in the tables below before connecting anything.
 | 5 | 12V-Kontrolle | Output of the main relay | Divider to GPIO10, through a fuse |
 | 6 | Batt.1 | Starter battery | Divider to ADS1115 A1, through a fuse |
 | 7 | Fühler B2 | Leisure battery | Divider to ADS1115 A0, through a fuse |
-| 8 | Minus | Minus | Minus of both boards |
+| 8 | Minus | Minus | Minus of the panel |
 
 - Pins 1 and 2 are switched to **minus** by the button. Never put 12 V on them.
 - Pins 3, 4, 5 and 6 are only protected by 30 A fuses. Fit a small fuse (for example
@@ -33,7 +33,7 @@ yet.** Fill in the tables below before connecting anything.
 | 6 | Coil current of pins 1 and 2 | | |
 | 7 | mV between pins 3 and 4, with the current from a clamp meter | Below 80 mV at full load | |
 | 8 | Anything on the pump output (block A, 13+/10-) | Nothing | |
-| 9 | Free 12 V output for the boards (block B, 11+/8-), on while the main is off | Yes | |
+| 9 | Free 12 V output for the panel (block B, 11+/8-), on while the main is off | Yes | |
 | 10 | 70 A split-charge relay still active with the Orion fitted | Should be disabled | |
 
 **Check 10 matters:** if that relay still joins both batteries while the engine runs, the

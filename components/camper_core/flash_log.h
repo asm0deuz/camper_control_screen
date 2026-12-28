@@ -1,6 +1,6 @@
 // flash_log.h - saves history points to flash so that they survive a power cut.
 //
-// Used by: the I/O node, on its own "history" flash partition.
+// Used by: camper_io, on its own "history" flash partition.
 //
 // The partition is one long ring of 4 KB sectors that is only ever appended to.
 // When it is full, the oldest sector is erased and used again. This spreads wear

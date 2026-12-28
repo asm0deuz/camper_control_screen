@@ -1,6 +1,6 @@
 // probe_registry.h - the list of all probes, with their on/off state and offsets.
 //
-// Used by: the I/O node. Depends on: probe.h, storage.h.
+// Used by: camper_io and the pages. Depends on: probe.h, storage.h.
 #pragma once
 
 #include <functional>

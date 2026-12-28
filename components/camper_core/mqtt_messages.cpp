@@ -104,8 +104,7 @@ std::vector<MqttMessage> discovery_messages(const ProbeRegistry &registry, const
         true);
   d.add("binary_sensor", "pump", "Water pump", "{{ value_json.pump }}",
         std::string(ON_OFF) + ",\"device_class\":\"running\"", options.pump);
-  // LINK_LOST only exists on the screen, so it is not offered here.
-  for (uint8_t a = 0; a < static_cast<uint8_t>(Alarm::LINK_LOST); a++) {
+  for (uint8_t a = 0; a < static_cast<uint8_t>(Alarm::COUNT); a++) {
     const std::string id = "alarm" + std::to_string(a);
     d.add("binary_sensor", id, alarm_name(static_cast<Alarm>(a)), "{{ value_json." + id + " }}",
           std::string(ON_OFF) + ",\"device_class\":\"problem\"", true);
@@ -139,7 +138,7 @@ MqttMessage state_message(const ProbeRegistry &registry, bool main_on, bool pump
     }
   }
   json += std::string("\"main\":") + (main_on ? "1" : "0") + ",\"pump\":" + (pump_on ? "1" : "0");
-  for (uint8_t a = 0; a < static_cast<uint8_t>(Alarm::LINK_LOST); a++)
+  for (uint8_t a = 0; a < static_cast<uint8_t>(Alarm::COUNT); a++)
     json += ",\"alarm" + std::to_string(a) + "\":" + ((alarms >> a) & 1 ? "1" : "0");
   return {TOPIC_STATE, json + "}", true};
 }

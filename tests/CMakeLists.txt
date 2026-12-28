@@ -1,4 +1,5 @@
-# Builds the unit tests of components/camper_core on a PC. Run by ./test.sh.
+# Builds the unit tests of components/camper_core, and the program behind the page
+# pictures, on a PC. Run by ./test.sh.
 cmake_minimum_required(VERSION 3.20)
 project(camper_tests CXX)
 set(CMAKE_CXX_STANDARD 20)
@@ -16,5 +17,7 @@ file(GLOB TESTS ${CMAKE_SOURCE_DIR}/test_*.cpp)
 add_executable(camper_tests ${CORE} ${TESTS})
 target_include_directories(camper_tests PRIVATE ${CMAKE_SOURCE_DIR}/../components/camper_core)
 target_link_libraries(camper_tests GTest::gtest_main)
+add_executable(camper_pages ${CORE} pages.cpp)
+target_include_directories(camper_pages PRIVATE ${CMAKE_SOURCE_DIR}/../components/camper_core)
 enable_testing()
 add_test(NAME camper_tests COMMAND camper_tests)

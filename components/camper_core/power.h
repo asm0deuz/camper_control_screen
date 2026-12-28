@@ -1,29 +1,19 @@
-// power.h - decides when the screen turns off, sleeps and how bright it is, and
-// when low-battery saving is active.
+// power.h - decides when the display turns off, when it is night, and when low-battery saving is active.
 //
-// Used by: ScreenPower on the screen node, LowBatteryGuard on the I/O node.
+// Used by: panel_display.h (ScreenPower) and camper_io (LowBatteryGuard).
 #pragma once
 
 #include <cstdint>
 
 namespace camper {
 
-enum class PowerState : uint8_t { ACTIVE, STANDBY, DEEP_SLEEP };
-
-/// Inputs of the screen's power decisions, taken from the settings.
-struct PowerConfig {
-  uint32_t screen_off_ms = 60000;
-  uint32_t deep_sleep_ms = 600000;  // counted from the moment the screen went off; 0 = never
-  bool sleep_on_main_off = true;
-  bool can_wake = true;             // false if neither touch nor a button can end deep sleep
-};
-
+/// Decides whether the display is on. While it is off, it uses almost nothing, and a
+/// touch switches it on again.
 class ScreenPower {
  public:
-  // With the 12V main off nobody is living in the camper, so sleep almost at once.
+  // With the 12V main off nobody is living in the camper, so do not wait as long.
   // Still long enough to look at the screen after waking it.
   static constexpr uint32_t MAIN_OFF_SCREEN_MS = 20000;
-  static constexpr uint32_t MAIN_OFF_SLEEP_MS = 10000;
 
   explicit ScreenPower(uint32_t now_ms) : last_touch_ms_(now_ms) {}
 
@@ -31,42 +21,31 @@ class ScreenPower {
   /// only woke the screen: a wake-up touch must never press what is under it.
   bool touch(uint32_t now_ms) {
     last_touch_ms_ = now_ms;
-    if (state_ == PowerState::ACTIVE) return !waking_;
-    state_ = PowerState::ACTIVE;
+    if (on_) return !waking_;
+    on_ = true;
     waking_ = true;
     return false;
   }
-
   /// Report that the finger was lifted. Ends the wake-up touch.
   void release() { waking_ = false; }
 
-  /// Update the state; call regularly. main_on: 12V main is on.
-  /// busy: something must not be interrupted, such as a firmware update.
-  PowerState tick(uint32_t now_ms, const PowerConfig &config, bool main_on, bool busy) {
+  /// Returns whether the display must be on; call regularly. off_ms: time without
+  /// touch. quick: do not wait longer than MAIN_OFF_SCREEN_MS. busy: something must
+  /// stay visible, such as a firmware update.
+  bool tick(uint32_t now_ms, uint32_t off_ms, bool quick, bool busy) {
     if (busy) {
       last_touch_ms_ = now_ms;  // restart the countdown when the work is done
-      if (state_ == PowerState::DEEP_SLEEP) state_ = PowerState::STANDBY;
-      return state_;
+    } else {
+      if (quick && off_ms > MAIN_OFF_SCREEN_MS) off_ms = MAIN_OFF_SCREEN_MS;
+      if (now_ms - last_touch_ms_ >= off_ms) on_ = false;
     }
-    uint32_t off_ms = config.screen_off_ms;
-    uint32_t sleep_ms = config.deep_sleep_ms;
-    if (!main_on && config.sleep_on_main_off) {
-      if (off_ms > MAIN_OFF_SCREEN_MS) off_ms = MAIN_OFF_SCREEN_MS;
-      if (sleep_ms == 0 || sleep_ms > MAIN_OFF_SLEEP_MS) sleep_ms = MAIN_OFF_SLEEP_MS;
-    }
-    const uint32_t idle = now_ms - last_touch_ms_;
-    if (state_ == PowerState::ACTIVE && idle >= off_ms) state_ = PowerState::STANDBY;
-    if (state_ == PowerState::STANDBY && config.can_wake && sleep_ms > 0 && idle >= off_ms + sleep_ms) {
-      state_ = PowerState::DEEP_SLEEP;
-    }
-    return state_;
+    return on_;
   }
-
-  PowerState state() const { return state_; }
+  bool on() const { return on_; }
 
  private:
   uint32_t last_touch_ms_;
-  PowerState state_ = PowerState::ACTIVE;
+  bool on_ = true;
   bool waking_ = false;
 };
 

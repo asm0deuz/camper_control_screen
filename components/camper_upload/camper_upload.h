@@ -1,6 +1,6 @@
 // camper_upload.h - keeps the upload port for development closed in normal use.
 //
-// Used by: both nodes. ESPHome opens this port at every start and has no way to close
+// Used by: camper_io. ESPHome opens this port at every start and has no way to close
 // it. But a component that is marked as failed before its start is never started, so
 // nothing listens on the network. To open the port, the board restarts once with a
 // flag set, and restarts again after 10 minutes to close it.
@@ -42,8 +42,8 @@ class UploadGate : public esphome::Component {
 
   bool is_open() const { return open_; }
 
-  /// Restart with the port open or closed. Waits a moment so that a screen that asked
-  /// for this still gets its answer.
+  /// Restart with the port open or closed. Waits a moment so that the page can
+  /// still show that the button was pressed.
   void restart(bool open) {
     flag_.save(&open);
     esphome::global_preferences->sync();

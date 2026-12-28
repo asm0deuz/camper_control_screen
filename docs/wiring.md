@@ -7,17 +7,17 @@ can always go back.
 ## Power
 
 One cable from the EBL, block B "Grundlicht/Trittstufe" (11+/8-), through a **1 A fuse**.
-That output does not pass the main relay, so the boards keep running while the 12V main is
+That output does not pass the main relay, so the panel keeps running while the 12V main is
 off. Do not use pins 3, 4 or 7 of the panel plug as a supply: it would falsify the
-measurements. The screen takes 7 to 36 V directly; the I/O node needs a 12 V to 5 V
-converter with a low idle current.
+measurements. ESP32 and display both run on 5 V: use one 12 V to 5 V converter of **at
+least 2 A** with a low idle current.
 
 ## 12V button
 
 A spring-return on/off/on rocker: common to minus (pin 8), one side to pin 1, the other to
-pin 2. It has no connection to either board. Test it first, with both boards unpowered.
+pin 2. It has no connection to the electronics. Test it first, with the panel unpowered.
 
-## I/O node (ESP32-S3-DevKitC-1 N16R8)
+## ESP32-S3-DevKitC-1 N16R8
 
 | GPIO | Goes to | Notes |
 |---|---|---|
@@ -30,7 +30,7 @@ pin 2. It has no connection to either board. Test it first, with both boards unp
 | 11 | Pump switch, optional | 10 k to minus. Not fitted today |
 | 12 | Active buzzer | Through a transistor |
 | 15, 16 | GPS: its RX, its TX | |
-| 17, 18, 21 | RS485: DI, RO, DE and RE together | 3.3 V transceiver |
+| 17, 18 | Display: its RX, its TX | See below |
 
 ### Analog inputs (ADS1115)
 
@@ -54,11 +54,22 @@ rod n      --- 1k --+-- ADC pin
 The board sends two short pulses in opposite directions, so the rods do not corrode.
 Disconnect the CBE MT214 display from the probes: both circuits would interfere.
 
-## RS485 between the boards
+## Nextion display
 
-A to A, B to B, and minus to minus, with twisted wire. 120 ohm at both ends if the cable is
-longer than a few metres. If the screen says "No connection to the I/O board", swap A and
-B first, then `tx_pin` and `rx_pin` in `packages/screen-common.yaml`.
+| Display wire | Goes to |
+|---|---|
+| Red, +5V | 5 V of the converter, directly and not through the ESP32 board |
+| Black, GND | Minus of the converter, together with minus of the ESP32 |
+| Yellow, RX | GPIO17 |
+| Blue, TX | GPIO18 |
+
+Follow the names printed on the display if the colours differ. Both sides use 3.3 V signals,
+so nothing goes in between. Keep the cable short, up to about 30 cm. Mount the ESP32 so that
+its antenna does not lie flat against the metal back of the display.
+
+According to the maker the display uses about 410 mA at full brightness and 15 mA asleep, at
+5 V. Put a CR1220 battery in its holder for the clock, and load its file first:
+[nextion/README.md](../nextion/README.md).
 
 ## Optional pump
 

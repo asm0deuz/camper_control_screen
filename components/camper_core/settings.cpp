@@ -24,9 +24,7 @@ constexpr SettingInfo TABLE[] = {
     {"Night ends", "", P::POWER, F::CLOCK_TIME, 7 * 60, 0, 1425, 15, {}},
     // There is deliberately no "never": a forgotten screen would drain the battery.
     {"Screen off after", "s", P::POWER, F::NUMBER, 60, 15, 600, 15, {}, R::AT_MOST, 30},
-    // 0 means never.
-    {"Deep sleep after", "min", P::POWER, F::NUMBER, 10, 0, 60, 1, {}, R::AT_MOST, 2},
-    {"Sleep when 12V off", "", P::POWER, F::ON_OFF, 1, 0, 1, 1, {}, R::AT_LEAST, 1},
+    {"Off sooner without 12V", "", P::POWER, F::ON_OFF, 1, 0, 1, 1, {}, R::AT_LEAST, 1},
     {"Bluetooth scan every", "min", P::POWER, F::NUMBER, 1, 1, 15, 1, BLE_CHOICES, R::AT_LEAST, 15},
     {"Read tanks every", "min", P::POWER, F::NUMBER, 15, 1, 60, 1, {}, R::AT_LEAST, 60},
     // Saver uses 4 h instead of the 24 h maximum, so the camper can still be found.
@@ -52,11 +50,7 @@ static_assert(sizeof(TABLE) / sizeof(TABLE[0]) == SETTING_COUNT, "one row per Se
 int32_t economical(SettingId id, int32_t value) {
   const SettingInfo &info = setting_info(id);
   if (info.rule == R::AT_LEAST) return std::max(value, info.saver_value);
-  if (info.rule == R::AT_MOST) {
-    // For deep sleep, 0 means never, which is the least economical choice.
-    if (id == SettingId::DEEP_SLEEP_MIN && value == 0) return info.saver_value;
-    return std::min(value, info.saver_value);
-  }
+  if (info.rule == R::AT_MOST) return std::min(value, info.saver_value);
   return value;
 }
 }  // namespace

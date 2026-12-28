@@ -1,6 +1,6 @@
 // display_text.h - turns values into the texts and graph axes the pages show.
 //
-// Used by: the screen. Kept out of the page code so that it can be unit tested.
+// Used by: the pages. Kept out of the page code so that it can be unit tested.
 #pragma once
 
 #include <algorithm>
@@ -109,7 +109,6 @@ inline std::string setting_text(SettingId id, int32_t value) {
     case SettingFormat::TIME_ZONE:
       return value >= 0 && value < TIME_ZONE_COUNT ? TIME_ZONES[value].name : "?";
     default:
-      if (id == SettingId::DEEP_SLEEP_MIN && value == 0) return "Never";
       return std::to_string(value) + (info.unit[0] ? std::string(" ") + info.unit : "");
   }
 }

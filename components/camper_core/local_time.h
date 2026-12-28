@@ -1,7 +1,7 @@
 // local_time.h - converts UTC to local date and time, with summer time.
 //
-// Used by: both nodes. Done here instead of with the C library so that the screen,
-// the I/O node and the tests give the same result. All supported zones follow the
+// Used by: the whole program. Done here instead of with the C library so that the
+// panel and the tests give the same result. All supported zones follow the
 // EU rule, except Turkey, which has no summer time.
 #pragma once
 

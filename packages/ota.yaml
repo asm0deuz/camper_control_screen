@@ -1,4 +1,4 @@
-# ota.yaml - firmware updates of the I/O node. How to publish one: docs/updating.md.
+# ota.yaml - firmware updates. How to publish one: docs/updating.md.
 #
 # The firmware contains passwords and keys: the address in secrets.yaml must be
 # private (user and password in the URL) and must never be a public GitHub release.
@@ -27,5 +27,5 @@ update:
     id: firmware_update
     http_request_id: downloader
     ota_id: download_ota
-    source: !secret update_url_io
+    source: !secret update_url
     update_interval: never  # camper_io checks once a day and on request

@@ -1,7 +1,7 @@
 # Phone access
 
 ```
-I/O node --(TLS)--> hosted broker <--(TLS)-- Home Assistant at home --> iPhone app
+panel --(TLS)--> hosted broker <--(TLS)-- Home Assistant at home --> iPhone app
 ```
 
 The camper and your home both connect outwards to a small hosted MQTT broker. No port is

@@ -42,8 +42,7 @@ TEST(DisplayText, ClockShowsDashesWithoutTime) {
 TEST(DisplayText, Settings) {
   EXPECT_EQ(setting_text(SettingId::NIGHT_START, 22 * 60), "22:00");
   EXPECT_EQ(setting_text(SettingId::LOW_BATTERY_MV, 12000), "12.0 V");
-  EXPECT_EQ(setting_text(SettingId::DEEP_SLEEP_MIN, 0), "Never");
-  EXPECT_EQ(setting_text(SettingId::DEEP_SLEEP_MIN, 10), "10 min");
+  EXPECT_EQ(setting_text(SettingId::SCREEN_OFF_S, 75), "75 s");
   EXPECT_EQ(setting_text(SettingId::PUMP_FEATURE, 0), "Off");
   EXPECT_EQ(setting_text(SettingId::TIME_ZONE, 1), "Central Europe");
   EXPECT_EQ(setting_text(SettingId::TIME_ZONE, 77), "?");

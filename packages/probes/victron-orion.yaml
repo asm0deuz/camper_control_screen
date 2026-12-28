@@ -15,7 +15,7 @@ sensor:
 camper_io:
   probes:
     - number: 9
-      name: Orion charger
+      name: Orion Smart
       schedule: bluetooth
       channels:
         - {name: Input, quantity: voltage, min: 0, max: 40, sensor: orion_input}
