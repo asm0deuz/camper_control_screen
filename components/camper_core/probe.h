@@ -173,6 +173,10 @@ class ValueProbe : public Probe {
 
   bool running() const { return running_; }
 
+  /// Whether somebody is looking at the display. A probe that can read faster then may.
+  void set_live(bool live) { live_ = live; }
+  bool live() const { return live_; }
+
   std::function<void(bool on)> on_power;  // optional: switch the sensor's supply
   std::function<void()> on_request;       // optional: start a measurement
 
@@ -187,6 +191,7 @@ class ValueProbe : public Probe {
   std::span<const Channel> channels_;
   std::array<Slot, MAX_CHANNELS> slots_{};
   bool running_ = false;
+  bool live_ = false;
 };
 
 /// Unit text for a quantity, for example "V". Empty when it has none.

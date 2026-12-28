@@ -1,16 +1,16 @@
 // camper_roypow.h - fetches the values of a RoyPow or PowerUrus battery.
 //
-// Used by: packages/probes/powerurus.yaml. The messages are decoded in camper_core
-// (roypow.h). Only reads: it asks for two pages of values and never changes the battery.
+// Used by: packages/probes/powerurus.yaml. Only connects the Bluetooth hardware to
+// camper_core, which decides when to connect (roypow_link.h) and understands the
+// messages (roypow.h). Only reads: it never changes anything in the battery.
 //
 // The battery does not broadcast its values like the Victron devices, it must be
-// connected to. It accepts one connection at a time, so we disconnect after every
-// reading; otherwise the RoyPow fish app could never connect.
+// connected to.
 #pragma once
 
 #include "esphome/components/ble_client/ble_client.h"
 #include "esphome/components/camper_core/probe.h"
-#include "esphome/components/camper_core/roypow.h"
+#include "esphome/components/camper_core/roypow_link.h"
 #include "esphome/core/component.h"
 
 namespace camper {
@@ -28,30 +28,14 @@ class CamperRoypow : public esphome::Component, public esphome::ble_client::BLEC
                            esp_ble_gattc_cb_param_t *param) override;
 
  private:
-  enum class Phase : uint8_t {
-    IDLE,
-    WAITING,     // for the end of the normal scan, which the other devices need
-    CONNECTING,  // scanning for the battery and connecting
-    ASKING,
-  };
-  static constexpr uint32_t CONNECT_TIMEOUT_MS = 25000;
-  static constexpr uint32_t ANSWER_TIMEOUT_MS = 2000;
-  static constexpr uint32_t SETTLE_MS = 300;  // after switching the notifications on
-  static constexpr uint8_t TRIES = 3;         // per page
-
-  void enter_(Phase phase);
-  void ask_();
-  void publish_();
-  void finish_(const char *problem);
+  void send_(std::vector<uint8_t> message);
+  void publish_(const RoypowValues &values);
+  void disconnect_();
 
   ValueProbe *probe_;
-  RoypowReader reader_;
-  Phase phase_ = Phase::IDLE;
-  uint32_t phase_ms_ = 0, asked_ms_ = 0;
+  RoypowLink link_;
   uint16_t handle_ = 0;
-  bool with_response_ = false, ready_ = false, asked_ = false;
-  uint8_t asked_page_ = 0, tries_ = 0;
-  bool failed_before_ = false;  // log a lost battery once, not every minute
+  bool with_response_ = false;
 };
 
 }  // namespace camper

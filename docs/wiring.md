@@ -84,8 +84,9 @@ iPhone does not show addresses. TODO(survey): confirm the name and all values on
 battery; other PowerUrus models may use different messages.
 
 The battery accepts one connection at a time. If the panel shows no values, check that no
-phone is connected. If the app cannot connect, try again after a few seconds, or switch the
-probe off in Settings > Probes.
+phone is connected. While the display is on, the panel stays connected to show live values,
+so the app can only connect after the display has turned off. To use the app at any time,
+switch the probe off in Settings > Probes.
 
 ## Optional pump
 

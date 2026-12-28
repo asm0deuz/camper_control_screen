@@ -1,6 +1,6 @@
 // roypow.h - understands the Bluetooth messages of RoyPow and PowerUrus batteries.
 //
-// Used by: camper_roypow, which makes the connection.
+// Used by: roypow_link.h.
 //
 // The maker publishes no description. The layout was found by the project aiobmsble
 // (https://github.com/patman15/aiobmsble, Apache-2.0, roypow_bms.py); this is our own code.

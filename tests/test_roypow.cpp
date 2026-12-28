@@ -5,7 +5,8 @@
 #include <gtest/gtest.h>
 
 #include "display_text.h"
-#include "roypow.h"
+#include "probe.h"
+#include "roypow_link.h"
 
 using namespace camper;
 using Bytes = std::vector<uint8_t>;
@@ -116,4 +117,143 @@ TEST(ValueProbe, AValueCanBeWithdrawn) {
   p.clear_value(0);
   p.clear_value(200);
   EXPECT_EQ(p.read(0, 0).status, Status::NO_DATA);
+}
+
+// ---- Connecting -----------------------------------------------------------------
+
+/// The link with a simulated radio and battery.
+struct RoypowLinkTest : testing::Test {
+  RoypowLinkTest() {
+    link.on_connect = [this] {
+      connects++;
+      radio.scanning = true;
+      radio.idle = false;
+      connect_ms = now;
+    };
+    link.on_disconnect = [this] { radio = {}; };
+    link.on_send = [this](const Bytes &m) {
+      questions++;
+      if (!answers) return;
+      send_to_link(m[5] == 3 ? PAGE3 : PAGE4);
+    };
+    link.on_values = [this](const RoypowValues &) { readings++; };
+    link.on_problem = [this](const char *reason) { problems.push_back(reason); };
+  }
+  void send_to_link(const Bytes &m) {
+    for (size_t i = 0; i < m.size(); i += 20)
+      link.receive(std::span(m).subspan(i, std::min<size_t>(20, m.size() - i)));
+  }
+  void run(uint32_t ms) {
+    for (const uint32_t end = now + ms; now < end; now += 20) {
+      // A second after the scan starts, the battery is found; or the scan ends.
+      if (radio.scanning && connect_ms != 0 && now - connect_ms >= (present ? 1000u : 10000u)) {
+        radio.scanning = false;
+        radio.connected = present;
+        radio.idle = !present;
+        connect_ms = 0;
+        if (present) link.ready(now);
+      }
+      link.tick(now, live, radio);
+    }
+  }
+  RoypowLink link;
+  RoypowLink::Radio radio;
+  uint32_t now = 1000, connect_ms = 0;
+  bool live = false, present = true, answers = true;
+  int connects = 0, questions = 0, readings = 0;
+  std::vector<std::string> problems;
+};
+
+TEST_F(RoypowLinkTest, OneShortConnectionPerReading) {
+  run(60000);
+  EXPECT_EQ(connects, 0);  // does nothing by itself
+  link.request(now);
+  run(3000);
+  EXPECT_EQ(readings, 1);
+  EXPECT_TRUE(radio.idle);
+  run(60000);
+  EXPECT_EQ(connects, 1);
+  EXPECT_TRUE(problems.empty());
+}
+TEST_F(RoypowLinkTest, WaitsForTheNormalScan) {
+  radio.scanning = true;
+  link.request(now);
+  run(10000);
+  EXPECT_EQ(connects, 0);
+  radio.scanning = false;
+  run(3000);
+  EXPECT_EQ(readings, 1);
+  radio.scanning = true;  // for ever
+  link.request(now);
+  run(26000);
+  EXPECT_EQ(problems, (std::vector<std::string>{"Bluetooth stays busy"}));
+}
+TEST_F(RoypowLinkTest, LiveReadsOverAndOverInOneConnection) {
+  live = true;
+  run(30000);
+  EXPECT_EQ(connects, 1);
+  EXPECT_GE(readings, 10);
+  link.request(now);  // the reading of every minute changes nothing
+  radio.scanning = true;  // and neither does the scan for the other devices
+  run(6000);
+  EXPECT_EQ(connects, 1);
+  EXPECT_GE(readings, 12);
+  radio.scanning = false;
+  live = false;
+  run(3000);
+  EXPECT_TRUE(radio.idle);  // the phone app can connect again
+  const int before = readings;
+  run(60000);
+  EXPECT_EQ(readings, before);
+}
+TEST_F(RoypowLinkTest, LiveReconnectsButNotAllTheTime) {
+  live = true;
+  run(10000);
+  radio = {};  // out of reach
+  present = false;
+  run(120000);
+  EXPECT_EQ(problems, (std::vector<std::string>{"connection lost"}));  // said once
+  EXPECT_GE(connects, 3);
+  EXPECT_LE(connects, 5);
+  present = true;
+  const int before = readings;
+  run(45000);
+  EXPECT_GT(readings, before);
+  // Switching the display on again tries at once.
+  live = false;
+  run(1000);
+  live = true;
+  const int connected = connects;
+  run(100);
+  EXPECT_EQ(connects, connected + 1);
+}
+TEST_F(RoypowLinkTest, GivesUpOnABatteryThatDoesNotAnswer) {
+  answers = false;
+  link.request(now);
+  run(20000);
+  EXPECT_EQ(questions, 3);
+  EXPECT_EQ(readings, 0);
+  EXPECT_EQ(problems.size(), 1u);
+  EXPECT_TRUE(radio.idle);
+}
+TEST_F(RoypowLinkTest, ALostConnectionEndsTheReading) {
+  answers = false;
+  link.request(now);
+  run(2000);
+  radio.connected = false;
+  run(100);
+  EXPECT_EQ(problems, (std::vector<std::string>{"connection lost"}));
+}
+TEST_F(RoypowLinkTest, StopsWhenSwitchedOffOrRefused) {
+  live = true;
+  run(5000);
+  link.stop(now);
+  EXPECT_TRUE(radio.idle);
+  live = false;
+  run(100);
+  link.request(now);
+  run(500);
+  link.refuse("this is another type of battery", now);
+  EXPECT_TRUE(radio.idle);
+  EXPECT_EQ(problems.size(), 1u);
 }

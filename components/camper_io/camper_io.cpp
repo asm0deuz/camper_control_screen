@@ -252,6 +252,7 @@ void CamperIo::loop() {
   uint8_t byte;
   while (display_uart_->available() > 0 && display_uart_->read_byte(&byte)) display_.receive(byte, now);
   display_.tick(now);
+  for (auto &s : scheduled_) s.probe->set_live(display_.on());
   read_probes_(now);
   if (now - second_ms_ >= 1000) {
     second_ms_ = now;
