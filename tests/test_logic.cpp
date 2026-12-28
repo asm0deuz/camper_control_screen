@@ -145,22 +145,24 @@ TEST(Night, MayPassMidnight) {
   EXPECT_FALSE(is_night(13 * 60, 600, 600));
 }
 TEST(LowBattery, IgnoresShortDipsAndNeedsARealRecovery) {
+  using B = BatteryCheck;
   LowBatteryGuard g;
-  EXPECT_FALSE(g.update(11.5f, 12, true, 0));
-  EXPECT_FALSE(g.update(12.5f, 12, true, 30000));  // the pump stopped
-  EXPECT_FALSE(g.update(11.5f, 12, true, 40000));
-  EXPECT_TRUE(g.update(11.5f, 12, true, 100000));
-  EXPECT_TRUE(g.update(12.2f, 12, true, 900000));  // not enough
-  EXPECT_TRUE(g.update(12.4f, 12, true, 1000000));
-  EXPECT_TRUE(g.update(12.4f, 12, true, 1599999));
-  EXPECT_FALSE(g.update(12.4f, 12, true, 1600000));
+  EXPECT_FALSE(g.update(B::LOW, true, 0));
+  EXPECT_FALSE(g.update(B::GOOD, true, 30000));  // the pump stopped
+  EXPECT_FALSE(g.update(B::LOW, true, 40000));
+  EXPECT_FALSE(g.update(B::UNKNOWN, true, 50000));  // changes nothing
+  EXPECT_TRUE(g.update(B::LOW, true, 100000));
+  EXPECT_TRUE(g.update(B::BETWEEN, true, 900000));  // not enough
+  EXPECT_TRUE(g.update(B::GOOD, true, 1000000));
+  EXPECT_TRUE(g.update(B::GOOD, true, 1599999));
+  EXPECT_FALSE(g.update(B::GOOD, true, 1600000));
 }
 TEST(LowBattery, FeatureOffEndsItAtOnce) {
   LowBatteryGuard g;
-  g.update(11, 12, true, 0);
-  g.update(11, 12, true, 60000);
+  g.update(BatteryCheck::LOW, true, 0);
+  g.update(BatteryCheck::LOW, true, 60000);
   EXPECT_TRUE(g.active());
-  EXPECT_FALSE(g.update(11, 12, false, 60001));
+  EXPECT_FALSE(g.update(BatteryCheck::LOW, false, 60001));
 }
 
 // ---- Pump -------------------------------------------------------------------
@@ -269,7 +271,7 @@ struct AlarmTest : testing::Test {
     for (auto *p : camper.all()) registry.add(p);
     registry.begin();
   }
-  uint16_t update(bool low = false) { return monitor.update(registry, settings, low, 0); }
+  uint16_t update(uint32_t now = 0) { return monitor.update(registry, settings, now); }
   FakeStorage storage;
   FakeCamper camper;
   ProbeRegistry registry{storage};
@@ -282,7 +284,8 @@ TEST_F(AlarmTest, EachAlarmHasItsOwnBit) {
   EXPECT_EQ(update(), alarm_bit(Alarm::WASTE_FULL));
   camper.gas.set_value(0, 10, 0);
   camper.outside.set_value(0, -3, 0);
-  EXPECT_EQ(update(true), 0b1111);
+  camper.battery.set_value(0, 11.9, 0);
+  EXPECT_EQ(update(), 0b1111);
   EXPECT_EQ(monitor.mask(), 0b1111);
 }
 TEST_F(AlarmTest, DoesNotFlickerAroundTheLimit) {
@@ -308,11 +311,54 @@ TEST_F(AlarmTest, ALostSensorIsNoAllClear) {
 TEST_F(AlarmTest, DisabledProbesAndFeaturesRaiseNothing) {
   camper.waste.set_value(0, 1, 0);
   camper.outside.set_value(0, -5, 0);
-  update(true);
+  camper.battery.set_value(0, 11.9, 0);
+  update();
   registry.set_enabled(4, false);
   registry.set_enabled(1, false);
   settings.set(SettingId::FROST_WARNING, 0);
-  EXPECT_EQ(update(true), 0);
+  EXPECT_EQ(update(), 0);
+}
+TEST_F(AlarmTest, LowBatteryByVoltageWithoutALevel) {
+  for (const auto &[volts, alarm] : {std::pair{12.1, false}, {11.9, true}, {12.2, true}, {12.4, false}}) {
+    camper.battery.set_value(0, volts, 0);
+    EXPECT_EQ(update() != 0, alarm) << volts;
+  }
+}
+/// A camper whose battery also reports its own level.
+struct BatteryLevelTest : AlarmTest {
+  BatteryLevelTest() {
+    registry.add(&smart);
+    registry.set_enabled(11, true);
+    smart.start();
+    camper.battery.set_stale_ms(10000000);
+  }
+  static constexpr Channel CHANNELS[] = {{"Level", Quantity::LEVEL, Role::BATTERY_LEVEL, 0, 100}};
+  ValueProbe smart{{11, "Battery"}, CHANNELS};
+};
+TEST_F(BatteryLevelTest, TheLevelDecidesAndNotTheVoltage) {
+  camper.battery.set_value(0, 13.1, 0);
+  for (const auto &[level, alarm] : {std::pair{20, false}, {19, true}, {24, true}, {25, false}}) {
+    smart.set_value(0, level, 0);
+    EXPECT_EQ(update() != 0, alarm) << level;
+  }
+  camper.battery.set_value(0, 11.5, 0);  // a heavy load pulls the voltage down
+  EXPECT_EQ(update(), 0);
+  settings.set(SettingId::LOW_BATTERY_PERCENT, 30);
+  EXPECT_NE(update(), 0);
+}
+TEST_F(BatteryLevelTest, WithoutBluetoothAGoodVoltageIsNoAllClear) {
+  camper.battery.set_value(0, 13.1, 0);
+  smart.set_value(0, 10, 0);
+  EXPECT_NE(update(), 0);
+  EXPECT_NE(update(9000000), 0);  // the level is old by now
+  EXPECT_EQ(check_battery(registry, settings, 9000000), BatteryCheck::UNKNOWN);
+  registry.set_enabled(11, false);  // switched off on purpose: the voltage decides again
+  EXPECT_EQ(update(9000000), 0);
+}
+TEST_F(BatteryLevelTest, WithoutBluetoothALowVoltageStillWarns) {
+  EXPECT_EQ(check_battery(registry, settings, 0), BatteryCheck::UNKNOWN);  // nothing at all yet
+  camper.battery.set_value(0, 11.9, 0);
+  EXPECT_NE(update(), 0);
 }
 TEST(Alarms, HaveNames) {
   for (int a = 0; a < static_cast<int>(Alarm::COUNT); a++) EXPECT_STRNE(alarm_name(static_cast<Alarm>(a)), "");

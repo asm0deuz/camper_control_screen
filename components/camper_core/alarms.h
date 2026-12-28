@@ -5,6 +5,7 @@
 
 #include <cstdint>
 
+#include "power.h"
 #include "probe_registry.h"
 #include "settings.h"
 
@@ -25,6 +26,24 @@ inline const char *alarm_name(Alarm a) {
 
 inline constexpr uint16_t alarm_bit(Alarm a) { return static_cast<uint16_t>(1u << static_cast<uint8_t>(a)); }
 
+/// Judge the leisure battery: by its own level in %, or else by its voltage.
+///
+/// If the level is expected but missing, a low voltage still counts as low, but a good
+/// voltage proves nothing: that of a lithium battery is fine until it is nearly empty.
+inline BatteryCheck check_battery(const ProbeRegistry &registry, const Settings &settings, uint32_t now_ms) {
+  constexpr double RECOVER_PERCENT = 5, RECOVER_V = 0.3;
+  auto judge = [](double value, double limit, double recover) {
+    return value < limit ? BatteryCheck::LOW : value < limit + recover ? BatteryCheck::BETWEEN : BatteryCheck::GOOD;
+  };
+  const Reading level = registry.read_role(Role::BATTERY_LEVEL, now_ms);
+  if (level.status == Status::OK)
+    return judge(level.value, settings.get(SettingId::LOW_BATTERY_PERCENT), RECOVER_PERCENT);
+  const Reading volts = registry.read_role(Role::LEISURE_VOLTAGE, now_ms);
+  if (volts.status != Status::OK) return BatteryCheck::UNKNOWN;
+  const BatteryCheck check = judge(volts.value, settings.get(SettingId::LOW_BATTERY_MV) / 1000.0, RECOVER_V);
+  return registry.has_role(Role::BATTERY_LEVEL) && check != BatteryCheck::LOW ? BatteryCheck::UNKNOWN : check;
+}
+
 /// Calculates the alarm mask. Works by role, so disabled probes raise nothing. A
 /// faulty or stale value keeps the alarm as it was: a lost sensor is no all-clear.
 class AlarmMonitor {
@@ -33,8 +52,14 @@ class AlarmMonitor {
   static constexpr double FROST_CLEAR_C = 3.5;  // margins below stop flickering
   static constexpr double GAS_CLEAR_PERCENT = 3.0;
 
-  uint16_t update(const ProbeRegistry &registry, const Settings &settings, bool battery_low, uint32_t now_ms) {
-    set_(Alarm::LOW_BATTERY, battery_low && registry.has_role(Role::LEISURE_VOLTAGE));
+  uint16_t update(const ProbeRegistry &registry, const Settings &settings, uint32_t now_ms) {
+    const BatteryCheck battery = check_battery(registry, settings, now_ms);
+    if (battery == BatteryCheck::LOW) {
+      set_(Alarm::LOW_BATTERY, true);
+    } else if (battery == BatteryCheck::GOOD ||
+               !(registry.has_role(Role::LEISURE_VOLTAGE) || registry.has_role(Role::BATTERY_LEVEL))) {
+      set_(Alarm::LOW_BATTERY, false);
+    }
 
     check_(registry, Role::WASTE_FULL, Alarm::WASTE_FULL, now_ms, [](double v, bool) { return v >= 0.5; });
 

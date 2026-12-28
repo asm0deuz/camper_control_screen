@@ -1,0 +1,35 @@
+# powerurus.yaml - probe 11: PowerUrus leisure battery, by Bluetooth.
+#
+# The battery measures its own current, so this includes everything that is connected to
+# it: also what the EBL does not see. Positive = charging, negative = consumption.
+#
+# It is read at the interval of Settings > Power > Bluetooth scan every. The connection
+# lasts a few seconds. While the RoyPow fish app is connected, the panel gets no values.
+# How to find the address: docs/wiring.md.
+
+esp32_ble_tracker:
+
+ble_client:
+  - id: powerurus_client
+    mac_address: !secret powerurus_mac
+    auto_connect: false  # camper_roypow decides when
+
+camper_roypow:
+  ble_client_id: powerurus_client
+  probe: powerurus_probe
+
+camper_io:
+  probes:
+    - id: powerurus_probe
+      number: 11
+      name: PowerUrus
+      schedule: bluetooth
+      channels:  # filled by camper_roypow: keep this order
+        - {name: Battery level, quantity: level, role: battery_level, min: 0, max: 100, on_home: true}
+        - {name: Current, quantity: current, min: -500, max: 500}
+        - {name: Net power, quantity: power, min: -8000, max: 8000, on_home: true}
+        - {name: Voltage, quantity: voltage, min: 5, max: 16}
+        - {name: Remaining, quantity: charge, min: 0, max: 2000}
+        - {name: Time to empty, quantity: duration, min: 0, max: 1100, history: false}
+        - {name: Temperature, quantity: temperature, min: -40, max: 100}
+        - {name: State, quantity: state, min: 0, max: 2000, history: false}

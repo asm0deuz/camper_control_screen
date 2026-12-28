@@ -327,7 +327,7 @@ TEST_F(DisplayTest, HomeShowsValuesAndFaults) {
   EXPECT_TRUE(shows("12.85 V"));
   EXPECT_TRUE(shows("Full"));
   EXPECT_TRUE(shows("Check wiring"));
-  EXPECT_TRUE(shows("No data yet"));
+  EXPECT_TRUE(shows("No data"));
   now += 200000;
   EXPECT_FALSE(shows("12.85 V"));  // too old
   EXPECT_FALSE(shows("Water pump"));
@@ -435,6 +435,18 @@ TEST_F(DisplayTest, ProbePageSwitchesAndCalibrates) {
   EXPECT_TRUE(registry.enabled(0));
   tap("Voltage");
   EXPECT_EQ(display.ui().page(), Page::GRAPH);
+}
+TEST_F(DisplayTest, OnlyTheLastBatteryProbeAsksBeforeItIsSwitchedOff) {
+  static constexpr Channel LEVEL[] = {{"Level", Quantity::LEVEL, Role::BATTERY_LEVEL, 0, 100}};
+  ValueProbe smart({11, "Smart battery"}, LEVEL);
+  registry.add(&smart);
+  run(500);
+  display.ui().show_probe(1);
+  tap("In use");
+  EXPECT_FALSE(registry.enabled(0));  // the other one can still warn
+  display.ui().show_probe(11);
+  tap("In use");
+  EXPECT_TRUE(shows("no warning for a low battery"));
 }
 TEST_F(DisplayTest, GraphShowsTheTouchedMoment) {
   run(500);

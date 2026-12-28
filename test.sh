@@ -28,7 +28,7 @@ run() {
 }
 
 unit() {
-  run "cmake -S tests -B .build/tests -G Ninja >/dev/null \
+  run "cmake -S tests -B .build/tests -G Ninja -DCOVERAGE=OFF >/dev/null \
     && cmake --build .build/tests && .build/tests/camper_tests --gtest_brief=1"
 }
 

@@ -85,13 +85,19 @@ void Ui::build_probe_() {
   if (index < 0) return message_("This probe does not exist.");
   const Probe &probe = panel_.registry.probe(index);
   const bool enabled = panel_.registry.enabled(index);
-  bool leisure = false;
-  for (const Channel &c : probe.channels()) leisure |= c.role == Role::LEISURE_VOLTAGE;
+  // True if this is the only probe in use that can tell that the battery is low.
+  bool only_battery = false;
+  bool another = false;
+  for (const auto &c : channels_()) {
+    if (c.channel->role != Role::LEISURE_VOLTAGE && c.channel->role != Role::BATTERY_LEVEL) continue;
+    (static_cast<int>(c.index) == index ? only_battery : another) = true;
+  }
+  only_battery &= !another;
 
   Row in_use{Row::Kind::SWITCH, "In use", {}, {},
-             [this, enabled, leisure] {
+             [this, enabled, only_battery] {
                auto apply = [this, enabled] { panel_.set_probe(probe_id_, !enabled); };
-               if (enabled && leisure) {
+               if (enabled && only_battery) {
                  confirm_("Without this probe there is no warning for a low battery.", "Switch off", apply);
                } else {
                  apply();

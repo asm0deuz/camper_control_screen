@@ -9,12 +9,12 @@ wifi:
   power_save_mode: LIGHT
   reboot_timeout: 0s  # keep measuring without Wi-Fi; the default restarts every 15 min
 
-# Receive only. camper_io starts a scan at the interval of Settings > Power and stops
+# camper_io starts a scan at the interval of Settings > Power and stops
 # doing so when no Bluetooth probe is enabled.
 esp32_ble_tracker:
   scan_parameters:
     continuous: false
-    active: false  # never transmit; the devices send what we need by themselves
+    active: false  # only listen; the devices send what we need by themselves
     duration: 10s  # TODO(survey): confirm that all four devices are caught
 
 time:

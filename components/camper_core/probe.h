@@ -32,6 +32,8 @@ enum class Quantity : uint8_t {
   COUNT = 11,       // plain number
   LATITUDE = 12,    // degrees, north positive
   LONGITUDE = 13,   // degrees, east positive
+  CHARGE = 14,      // Ah
+  DURATION = 15,    // hours
 };
 
 /// What a value means in the camper. Alarms and the home page look for a role
@@ -50,6 +52,7 @@ enum class Role : uint8_t {
   POSITION_LATITUDE = 10,
   POSITION_LONGITUDE = 11,
   GPS_SPEED = 12,
+  BATTERY_LEVEL = 13,  // of the leisure battery, measured by the battery itself
 };
 
 /// Whether a value can be trusted. A problem is always a status and never a
@@ -163,6 +166,11 @@ class ValueProbe : public Probe {
   /// Report a channel as broken, for example an open wire.
   void set_fault(uint8_t channel, uint32_t now_ms) { set_value(channel, NAN, now_ms); }
 
+  /// Forget a channel that has no value at the moment, without calling it a fault.
+  void clear_value(uint8_t channel) {
+    if (channel < MAX_CHANNELS) slots_[channel] = {};
+  }
+
   bool running() const { return running_; }
 
   std::function<void(bool on)> on_power;  // optional: switch the sensor's supply
@@ -192,6 +200,8 @@ inline const char *unit_of(Quantity q) {
     case Quantity::LEVEL: return "%";
     case Quantity::SPEED: return "km/h";
     case Quantity::ALTITUDE: return "m";
+    case Quantity::CHARGE: return "Ah";
+    case Quantity::DURATION: return "h";
     case Quantity::LATITUDE:
     case Quantity::LONGITUDE: return "°";
     default: return "";
@@ -204,7 +214,9 @@ inline int decimals_of(Quantity q) {
     case Quantity::VOLTAGE:
     case Quantity::ENERGY: return 2;
     case Quantity::CURRENT:
-    case Quantity::TEMPERATURE: return 1;
+    case Quantity::TEMPERATURE:
+    case Quantity::CHARGE:
+    case Quantity::DURATION: return 1;
     case Quantity::LATITUDE:
     case Quantity::LONGITUDE: return 5;  // 5 decimals is about 1 m
     default: return 0;

@@ -19,6 +19,10 @@ views:
         title: Now
         columns: 3
         entities:
+          - entity: sensor.camper_powerurus_battery_level
+            name: Battery
+          - entity: sensor.camper_powerurus_net_power
+            name: Net power
           - entity: sensor.camper_batteries_leisure
             name: Leisure
           - entity: sensor.camper_batteries_starter
@@ -36,6 +40,11 @@ views:
         hours_to_show: 48
         entities:
           - entity: sensor.camper_batteries_leisure
+      - type: history-graph
+        title: Charging and consumption
+        hours_to_show: 48
+        entities:
+          - entity: sensor.camper_powerurus_net_power
       - type: statistics-graph
         title: Solar production per day
         chart_type: bar

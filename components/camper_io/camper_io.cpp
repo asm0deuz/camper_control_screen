@@ -178,6 +178,8 @@ void CamperIo::read_probes_(uint32_t now) {
     ble_started_ = true;
     ble_ms_ = now;
     ble_->start_scan_if_idle();
+    // Most devices broadcast. Those that must be connected to wait for the scan to end.
+    registry_.request_all(Transport::BLUETOOTH);
   }
 }
 
@@ -279,27 +281,18 @@ void CamperIo::every_second_(uint32_t now) {
   state.wifi = esphome::wifi::global_wifi_component->is_connected();
   state.mqtt = esphome::mqtt::global_mqtt_client->is_connected();
 
-  // Low-battery saving and the engine check need fresh, trusted voltages.
-  const Reading leisure = registry_.read_role(Role::LEISURE_VOLTAGE, now);
-  if (leisure.status == Status::OK) {
-    const bool saving = low_battery_.update(static_cast<float>(leisure.value),
-                                            settings_.get(SettingId::LOW_BATTERY_MV) / 1000.0f,
-                                            settings_.get(SettingId::LOW_BATTERY_SAVING) != 0, now);
-    if (saving != settings_.low_battery()) {
-      ESP_LOGI(TAG, "Low-battery saving %s", saving ? "on" : "off");
-      settings_.set_low_battery(saving);
-      apply_settings_();
-    }
+  const bool saving = low_battery_.update(check_battery(registry_, settings_, now),
+                                          settings_.get(SettingId::LOW_BATTERY_SAVING) != 0, now);
+  if (saving != settings_.low_battery()) {
+    ESP_LOGI(TAG, "Low-battery saving %s", saving ? "on" : "off");
+    settings_.set_low_battery(saving);
+    apply_settings_();
   }
   const Reading starter = registry_.read_role(Role::STARTER_VOLTAGE, now);
   if (starter.status == Status::OK) gps_schedule_.starter_voltage(static_cast<float>(starter.value), now);
 
-  // The alarm must also work when low-battery saving itself is switched off.
-  const bool battery_low =
-      leisure.status == Status::OK ? leisure.value < settings_.get(SettingId::LOW_BATTERY_MV) / 1000.0
-                                   : (state.alarms & alarm_bit(Alarm::LOW_BATTERY)) != 0;
   const uint16_t before = state.alarms;
-  state.alarms = alarms_.update(registry_, settings_, battery_low, now);
+  state.alarms = alarms_.update(registry_, settings_, now);
   if ((state.alarms & ~before) != 0) {
     // Beep for new alarms only, and never at night.
     const int zone = settings_.get(SettingId::TIME_ZONE);

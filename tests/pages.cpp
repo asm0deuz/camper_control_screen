@@ -24,6 +24,7 @@ constexpr int64_t NOW = 1814104800;  // Sun 27/06/2027 16:00 local time: a summe
 struct Simulator {
   Simulator() {
     // The same probes, names and order as in packages/probes/.
+    add({11, "PowerUrus", Transport::BLUETOOTH}, {{"Battery level", Q::LEVEL, R::BATTERY_LEVEL, 0, 100, true}, {"Current", Q::CURRENT, R::NONE, -500, 500}, {"Net power", Q::POWER, R::NONE, -8000, 8000, true}, {"Voltage", Q::VOLTAGE, R::NONE, 5, 16}, {"Remaining", Q::CHARGE, R::NONE, 0, 2000}, {"Time to empty", Q::DURATION, R::NONE, 0, 1100, false, false}, {"Temperature", Q::TEMPERATURE, R::NONE, -40, 100}, {"State", Q::STATE, R::NONE, 0, 2000, false, false}}, {78, 9.3, 122, 13.12, 81.9, 0, 24, 1001});
     add({1, "Batteries"}, {{"Leisure", Q::VOLTAGE, R::LEISURE_VOLTAGE, 5, 16, true}, {"Starter", Q::VOLTAGE, R::STARTER_VOLTAGE, 5, 16, true}}, {13.12, 12.68});
     add({2, "EBL current"}, {{"EBL current", Q::CURRENT, R::NONE, -100, 100}}, {-3.4});
     add({3, "Temperatures"}, {{"Inside", Q::TEMPERATURE, R::INSIDE_TEMPERATURE, -40, 80, true}, {"Outside", Q::TEMPERATURE, R::OUTSIDE_TEMPERATURE, -40, 80, true}}, {23.4, 27.8});
@@ -68,6 +69,7 @@ struct Simulator {
       // Two gaps: the panel was without power on day 12, and for 3 hours last night.
       if ((i > 12 * 1440 && i < 13 * 1440) || (i > MINUTES - 700 && i < MINUTES - 520)) continue;
       history.sample(history_key(1, 0), Q::VOLTAGE, volts, t);
+      history.sample(history_key(11, 2), Q::POWER, solar - load, t);
       history.sample(history_key(8, 0), Q::POWER, solar, t);
       history.sample(history_key(8, 1), Q::ENERGY, produced, t);
       history.set_daily(history_key(8, 1), Q::ENERGY, static_cast<int32_t>((t + utc_offset(t, 1)) / 86400), produced);
@@ -78,7 +80,7 @@ struct Simulator {
     for (const uint32_t end = now + ms; now < end; now += 20) {
       for (size_t p = 0; p < probes.size(); p++)
         for (uint8_t c = 0; c < values[p].size(); c++) probes[p]->set_value(c, values[p][c], now);
-      panel.state.alarms = AlarmMonitor().update(registry, settings, false, now);
+      panel.state.alarms = AlarmMonitor().update(registry, settings, now);
       pump.set_feature(settings.get(SettingId::PUMP_FEATURE) != 0);
       display.tick(now);
       nextion.work();
@@ -177,9 +179,9 @@ int main() {
   s.panel.state.update = UpdateState::AVAILABLE;
   s.panel.state.new_firmware = "0.3.0";
   s.save("18-updates");
-  s.values[4] = {1};          // waste tank full
-  s.values[6] = {12, 88};     // gas low
-  s.values[2] = {23.4, NAN};  // broken outside probe
+  s.values[5] = {1};          // waste tank full
+  s.values[7] = {12, 88};     // gas low
+  s.values[3] = {23.4, NAN};  // broken outside probe
   s.registry.set_enabled(9, false);
   s.run(500);  // the warning appears and moves the buttons down
   s.tap("Home");
@@ -190,4 +192,10 @@ int main() {
   s.save("21-power-with-warnings");
   ui.show_graph(leisure, Range::DAY);
   s.save("22-graph-with-warnings");
+  ui.show(Page::ENERGY);
+  s.save("23-energy-with-warnings");
+  ui.show_graph(history_key(11, 2), Range::DAY);
+  s.save("24-net-power");
+  ui.show_probe(11);
+  s.save("25-powerurus");
 }

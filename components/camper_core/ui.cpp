@@ -419,7 +419,8 @@ void Ui::build_home_() {
 // -------------------------------------------------------------------- Energy ---
 
 void Ui::build_energy_() {
-  // One card for every probe that measures something electrical, whatever its type.
+  // One card for every probe that measures something electrical, whatever its type. It
+  // shows the first four values and, below the name, the state.
   std::vector<std::vector<ChannelRef>> cards;
   for (const auto &c : channels_()) {
     if (cards.empty() || cards.back()[0].index != c.index) cards.emplace_back();
@@ -430,7 +431,9 @@ void Ui::build_energy_() {
   });
   if (cards.empty()) return message_("No energy probe is switched on.");
 
-  constexpr int PLACES = 5, CELLS = 4;
+  // Six cards fit, or five below a warning.
+  constexpr int CELLS = 4, LEAST_H = 60;
+  const int PLACES = (content_.h + SPACE) / (LEAST_H + SPACE);
   constexpr int NAME_W = 128, CELL_W = 131;
   const int count = static_cast<int>(cards.size());
   const auto [first, last] = visible_(count, count <= PLACES ? PLACES : PLACES - 1);
@@ -453,7 +456,7 @@ void Ui::build_energy_() {
       if (c.channel->quantity == Quantity::STATE) {
         scene_.text({content_.x + 8, line2 + 4, NAME_W, 24}, value_text(r, Quantity::STATE), Font::SMALL, theme::DIM);
       }
-      if (!electrical(c.channel->quantity) || cell == CELLS) continue;
+      if (c.channel->quantity == Quantity::STATE || cell == CELLS) continue;
       const int x = content_.x + 8 + NAME_W + 4 + cell++ * CELL_W;
       scene_.text({x, line1, CELL_W - 2, 24}, c.channel->name, Font::SMALL, theme::DIM);
       value_({x, line2, CELL_W - 2, 32}, value_text(r, c.channel->quantity), Font::NORMAL, theme::TEXT);

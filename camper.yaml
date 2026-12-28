@@ -18,6 +18,7 @@ packages:
   phone: !include packages/mqtt.yaml
   updates: !include packages/ota.yaml
   # Probes: one file each, see docs/adding-a-probe.md.
+  powerurus: !include packages/probes/powerurus.yaml
   battery: !include packages/probes/battery.yaml
   ebl_current: !include packages/probes/ebl-current.yaml
   temperature: !include packages/probes/temperature.yaml
@@ -31,7 +32,7 @@ packages:
 
 external_components:
   - source: {type: local, path: components}
-    components: [camper_core, camper_io, camper_upload]
+    components: [camper_core, camper_io, camper_roypow, camper_upload]
 
 camper_core:
 

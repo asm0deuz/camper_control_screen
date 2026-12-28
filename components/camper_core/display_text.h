@@ -16,7 +16,7 @@
 
 namespace camper {
 
-/// Text for the state code of a Victron device. An unknown code is shown as a number.
+/// Text for the state code of a Victron device, or from 1000 up of a battery (roypow.h). An unknown code is shown as a number.
 inline std::string state_text(int code) {
   switch (code) {
     case 0: return "Off";
@@ -33,6 +33,11 @@ inline std::string state_text(int code) {
     case 246: return "Absorption";
     case 247: return "Equalize";
     case 252: return "External";
+    case 1000: return "Resting";
+    case 1001: return "Charging";
+    case 1002: return "In use";
+    case 1003: return "Output off";
+    case 1004: return "Warning";
     default: return "State " + std::to_string(code);
   }
 }
@@ -70,7 +75,7 @@ inline std::string age_text(uint32_t age_ms) {
 inline std::string status_text(const Reading &r) {
   switch (r.status) {
     case Status::OK: return age_text(r.age_ms) + " ago";
-    case Status::NO_DATA: return "No data yet";
+    case Status::NO_DATA: return "No data";
     case Status::STALE: return "Lost " + age_text(r.age_ms) + " ago";
     case Status::FAULT: return "Check wiring";
     default: return "Off";

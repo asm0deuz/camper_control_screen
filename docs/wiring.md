@@ -71,6 +71,22 @@ According to the maker the display uses about 410 mA at full brightness and 15 m
 5 V. Put a CR1220 battery in its holder for the clock, and load its file first:
 [nextion/README.md](../nextion/README.md).
 
+## PowerUrus battery (Bluetooth)
+
+No wires. It only needs the battery's Bluetooth address in `secrets.yaml` as `powerurus_mac`.
+Close the RoyPow fish app everywhere, stand next to the battery, and either:
+
+- on a Linux laptop, run `bluetoothctl --timeout 30 scan on`, or
+- on an Android phone, use the app nRF Connect.
+
+Look for a name starting with S12, B12, S24, B24 or UT, sometimes with a space in front. An
+iPhone does not show addresses. TODO(survey): confirm the name and all values on the real
+battery; other PowerUrus models may use different messages.
+
+The battery accepts one connection at a time. If the panel shows no values, check that no
+phone is connected. If the app cannot connect, try again after a few seconds, or switch the
+probe off in Settings > Probes.
+
 ## Optional pump
 
 Not fitted. It would need a protected high-side MOSFET switch in the feed of EBL block A,

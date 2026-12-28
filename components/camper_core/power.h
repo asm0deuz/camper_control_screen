@@ -56,25 +56,27 @@ inline bool is_night(int minute, int start, int end) {
   return start < end ? minute >= start && minute < end : minute >= start || minute < end;
 }
 
+/// How full the leisure battery is. BETWEEN: not low, but not clearly recovered either.
+enum class BatteryCheck : uint8_t { LOW, BETWEEN, GOOD, UNKNOWN };
+
 /// Switches low-battery saving on and off.
 class LowBatteryGuard {
  public:
   // A pump or inverter pulls the voltage down for seconds; that is not a low battery.
   static constexpr uint32_t ENTER_MS = 60000;
-  // The battery recovers a little as soon as loads stop. Requiring +0.3 V for
+  // The battery recovers a little as soon as loads stop. Requiring a good battery for
   // 10 min prevents switching back and forth.
-  static constexpr float RECOVER_V = 0.3f;
   static constexpr uint32_t LEAVE_MS = 600000;
 
-  /// Returns whether saving is active. volts must be a trusted reading; do not
-  /// call when there is none, the state then stays as it was.
-  bool update(float volts, float threshold, bool feature_on, uint32_t now_ms) {
+  /// Returns whether saving is active. UNKNOWN leaves everything as it was.
+  bool update(BatteryCheck battery, bool feature_on, uint32_t now_ms) {
     if (!feature_on) {
       active_ = false;
       pending_ = false;
       return false;
     }
-    const bool wants_change = active_ ? volts >= threshold + RECOVER_V : volts < threshold;
+    if (battery == BatteryCheck::UNKNOWN) return active_;
+    const bool wants_change = battery == (active_ ? BatteryCheck::GOOD : BatteryCheck::LOW);
     if (!wants_change) {
       pending_ = false;
     } else if (!pending_) {

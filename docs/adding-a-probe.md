@@ -10,7 +10,7 @@ Example: a DS18B20 thermometer in the fridge.
 1. Create `packages/probes/fridge.yaml`:
 
    ```yaml
-   # fridge.yaml - probe 11: DS18B20 thermometer in the fridge, on GPIO13 with
+   # fridge.yaml - probe 12: DS18B20 thermometer in the fridge, on GPIO13 with
    # 4.7 kOhm to 3.3 V.
 
    one_wire:
@@ -26,7 +26,7 @@ Example: a DS18B20 thermometer in the fridge.
 
    camper_io:
      probes:
-       - number: 11
+       - number: 12
          name: Fridge
          schedule: fast
          poll: [fridge_temperature]
@@ -46,11 +46,11 @@ Example: a DS18B20 thermometer in the fridge.
 
 | Field | Meaning |
 |---|---|
-| `number` | 1 to 31. **Never reuse one:** settings and history are stored under it. In use: 1 to 10 |
+| `number` | 1 to 31. **Never reuse one:** settings and history are stored under it. In use: 1 to 11 |
 | `name` | At most 19 characters (a channel: 15) |
 | `schedule` | `fast` (10 s), or the interval from Settings > Power: `tank`, `bluetooth`, `gps` |
 | `poll` | Components to read at that moment. Leave out for sensors that send by themselves |
-| `quantity` | `voltage`, `current`, `power`, `energy`, `temperature`, `level`, `contact`, `state`, `speed`, `altitude`, `count` |
+| `quantity` | `voltage`, `current`, `power`, `energy`, `temperature`, `level`, `contact`, `state`, `speed`, `altitude`, `count`, `charge` (Ah), `duration` (h) |
 | `role` | Optional: what alarms look for, such as `leisure_voltage`. Only one probe per role |
 | `min`, `max` | A value outside is shown as a fault. Choose them so that a broken wire falls outside |
 | `on_home` | Show a tile on the home page |
@@ -66,7 +66,8 @@ access, with a test in `tests/`. Then use it in a `filters:` lambda, as in
 
 If a probe needs its own timing or control, write a class that implements `Probe` from
 `components/camper_core/probe.h` and add it to the shared tests in `tests/test_probes.cpp`,
-which every probe type must pass.
+which every probe type must pass. A Bluetooth device that must be connected to is a further
+case: `components/camper_roypow` is the example.
 
 ## A new quantity
 

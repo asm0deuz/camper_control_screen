@@ -32,8 +32,9 @@ constexpr SettingInfo TABLE[] = {
     {"GPS when moving", "min", P::POWER, F::NUMBER, 2, 1, 15, 1, {}, R::AT_LEAST, 15},
     {"Send to phone every", "min", P::POWER, F::NUMBER, 5, 1, 60, 1, {}, R::AT_LEAST, 60},
     {"Low battery saving", "", P::POWER, F::ON_OFF, 1, 0, 1, 1, {}},
-    // TODO(survey): 12.0 V suits lead-acid. Set it for the chemistry actually fitted.
-    {"Low battery below", "V", P::POWER, F::MILLIVOLT, 12000, 10000, 14000, 100, {}},
+    // Only used while the battery itself does not report its level. The voltage of a
+    // lithium battery hardly drops before it is nearly empty: at 12.0 V it is late.
+    {"Low battery voltage", "V", P::POWER, F::MILLIVOLT, 12000, 10000, 14000, 100, {}},
     // Off by default: no pump is fitted today.
     {"Water pump", "", P::FEATURES, F::ON_OFF, 0, 0, 1, 1, {}},
     {"Pump stops after", "min", P::FEATURES, F::NUMBER, 10, 1, 60, 1, {}},
@@ -43,6 +44,7 @@ constexpr SettingInfo TABLE[] = {
     {"Install automatically", "", P::UPDATES, F::ON_OFF, 0, 0, 1, 1, {}},
     {"Frost warning", "", P::FEATURES, F::ON_OFF, 1, 0, 1, 1, {}},
     {"Low gas below", "%", P::FEATURES, F::NUMBER, 20, 5, 50, 5, {}},
+    {"Low battery level", "%", P::POWER, F::NUMBER, 20, 5, 50, 5, {}},
 };
 static_assert(sizeof(TABLE) / sizeof(TABLE[0]) == SETTING_COUNT, "one row per SettingId");
 

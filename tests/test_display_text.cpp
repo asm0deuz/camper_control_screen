@@ -28,7 +28,7 @@ TEST(DisplayText, AgeAndStatus) {
   EXPECT_EQ(age_text(UINT32_MAX), "never");
   EXPECT_EQ(status_text({1, Status::OK, 5000}), "5 s ago");
   EXPECT_EQ(status_text({1, Status::STALE, 600000}), "Lost 10 min ago");
-  EXPECT_EQ(status_text({}), "No data yet");
+  EXPECT_EQ(status_text({}), "No data");
   EXPECT_EQ(status_text({NAN, Status::FAULT, 0}), "Check wiring");
   EXPECT_EQ(status_text({NAN, Status::DISABLED, 0}), "Off");
 }

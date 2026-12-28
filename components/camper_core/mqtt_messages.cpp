@@ -34,6 +34,7 @@ const char *device_class(Quantity q) {
     case Quantity::ENERGY: return "energy";
     case Quantity::TEMPERATURE: return "temperature";
     case Quantity::SPEED: return "speed";
+    case Quantity::DURATION: return "duration";
     default: return nullptr;
   }
 }

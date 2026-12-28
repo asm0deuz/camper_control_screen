@@ -3,7 +3,7 @@
 Replaces the Schaudt control panel of a Hymer E700 with a 5" touch screen. The Schaudt
 EBL 105-2 stays: it keeps the fuses, the charger and the relays.
 
-The panel shows both batteries, fresh and waste water, gas (Mopeka), Victron SmartSolar,
+The panel shows both batteries, the PowerUrus battery's own level and current, fresh and waste water, gas (Mopeka), Victron SmartSolar,
 Orion Smart and Phoenix, inside and outside temperature, graphs, date and time, and the
 GPS position. Home Assistant at home shows the same data on a phone.
 
@@ -45,6 +45,7 @@ Built firmware contains those passwords: never publish it.
 |---|---|
 | `components/camper_core/` | All decisions, calculations and pages, without hardware. Unit tested |
 | `components/camper_io/` | Connects the core to the hardware |
+| `components/camper_roypow/` | Connects to the PowerUrus battery |
 | `components/camper_upload/` | Keeps the development upload port closed |
 | `packages/`, `packages/probes/` | Pins and settings, one file per probe |
 | `nextion/` | How to make the file for the display |

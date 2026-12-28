@@ -35,6 +35,7 @@ enum class SettingId : uint8_t {
   AUTO_UPDATE,
   FROST_WARNING,
   LOW_GAS_PERCENT,
+  LOW_BATTERY_PERCENT,
   COUNT
 };
 inline constexpr size_t SETTING_COUNT = static_cast<size_t>(SettingId::COUNT);

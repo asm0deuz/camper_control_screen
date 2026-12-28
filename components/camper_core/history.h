@@ -55,7 +55,9 @@ inline float history_scale(Quantity q) {
     case Quantity::CURRENT:
     case Quantity::TEMPERATURE:
     case Quantity::LEVEL:
-    case Quantity::SPEED: return 0.1f;
+    case Quantity::SPEED:
+    case Quantity::CHARGE:
+    case Quantity::DURATION: return 0.1f;
     default: return 1.0f;
   }
 }
