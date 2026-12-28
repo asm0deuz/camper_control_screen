@@ -63,7 +63,7 @@ inline constexpr Channel SOLAR_CHANNELS[] = {
 inline constexpr Channel GPS_CHANNELS[] = {
     {"Latitude", Quantity::LATITUDE, Role::POSITION_LATITUDE, -90, 90, false, false},
     {"Longitude", Quantity::LONGITUDE, Role::POSITION_LONGITUDE, -180, 180, false, false}};
-inline constexpr Channel WASTE_CHANNELS[] = {{"Full", Quantity::CONTACT, Role::WASTE_FULL, 0, 1, true}};
+inline constexpr Channel WASTE_CHANNELS[] = {{"Waste water", Quantity::LEVEL, Role::WASTE_LEVEL, 0, 100, true}};
 inline constexpr Channel GAS_CHANNELS[] = {{"Level", Quantity::LEVEL, Role::GAS_LEVEL, 0, 100, true}};
 inline constexpr Channel OUTSIDE_CHANNELS[] = {
     {"Outside", Quantity::TEMPERATURE, Role::OUTSIDE_TEMPERATURE, -50, 80, true}};

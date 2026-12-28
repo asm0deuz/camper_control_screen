@@ -363,10 +363,8 @@ void Ui::tile_(Rect t, const ChannelRef &c) {
   const Reading r = reading_(c);
   const bool ok = r.status == Status::OK;
   scene_.region(t, control_color_(t, theme::CARD));
-  const bool waste = c.channel->role == Role::WASTE_FULL;
-  scene_.text(caption_place(t), waste ? "Waste water" : c.channel->name, Font::SMALL, theme::DIM);
-  const std::string value = waste && ok ? (r.value >= 0.5 ? "Full" : "OK") : value_text(r, c.channel->quantity);
-  value_(value_place(t), value, Font::LARGE, theme::TEXT);
+  scene_.text(caption_place(t), c.channel->name, Font::SMALL, theme::DIM);
+  value_(value_place(t), value_text(r, c.channel->quantity), Font::LARGE, theme::TEXT);
   // A good value needs no explanation; a missing one does.
   if (!ok) {
     scene_.text(note_place(t), r.status == Status::STALE ? age_text(r.age_ms) + " ago" : status_text(r), Font::SMALL,

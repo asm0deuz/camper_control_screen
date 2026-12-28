@@ -78,11 +78,11 @@ void CamperIo::connect_sensor(ValueProbe *probe, uint8_t channel, esphome::senso
   sensor->add_on_state_callback([probe, channel](float value) { probe->set_value(channel, value, millis()); });
 }
 
-void CamperIo::add_rod_tank(ValueProbe *probe, esphome::GPIOPin *common, esphome::GPIOPin *drive,
-                            std::initializer_list<esphome::voltage_sampler::VoltageSampler *> rods) {
+void CamperIo::add_contact_tank(ValueProbe *probe, esphome::GPIOPin *common, esphome::GPIOPin *drive,
+                            std::initializer_list<esphome::voltage_sampler::VoltageSampler *> contacts) {
   const size_t index = tanks_.size();
-  tanks_.push_back({probe, common, drive, rods});
-  probe->on_request = [this, index] { read_rods_(tanks_[index]); };
+  tanks_.push_back({probe, common, drive, contacts});
+  probe->on_request = [this, index] { read_contacts_(tanks_[index]); };
 }
 
 // ------------------------------------------------------------------- set-up ---
@@ -150,26 +150,24 @@ void CamperIo::apply_settings_() {
 // ----------------------------------------------------------------- measuring ---
 
 // Takes about 5 ms. The current flows for that short time only and in both
-// directions, so that the rods do not corrode and the water is not electrolysed.
-void CamperIo::read_rods_(const RodTank &tank) {
+// directions, so that the contacts do not corrode and the water is not electrolysed.
+void CamperIo::read_contacts_(const ContactTank &tank) {
   constexpr uint32_t SETTLE_US = 1000;  // longer than 47 kOhm needs to charge the cable
-  std::array<RodSample, 3> samples{};
+  constexpr size_t MAX_CONTACTS = 4;    // checked in __init__.py
+  std::array<ContactSample, MAX_CONTACTS> samples{};
+  const size_t count = tank.contacts.size();
   tank.common->digital_write(true);
   esphome::delayMicroseconds(SETTLE_US);
-  for (size_t i = 0; i < tank.rods.size(); i++) samples[i].a_high = tank.rods[i]->sample();
+  for (size_t i = 0; i < count; i++) samples[i].a_high = tank.contacts[i]->sample();
   tank.common->digital_write(false);
   tank.drive->digital_write(true);
   esphome::delayMicroseconds(SETTLE_US);
-  for (size_t i = 0; i < tank.rods.size(); i++) samples[i].b_high = tank.rods[i]->sample();
+  for (size_t i = 0; i < count; i++) samples[i].b_high = tank.contacts[i]->sample();
   tank.drive->digital_write(false);
 
-  const uint32_t now = millis();
-  if (tank.rods.size() == 1) {
-    tank.probe->set_value(0, rod_is_wet(samples[0]) ? 1 : 0, now);
-    return;
-  }
-  const auto level = tank_level({rod_is_wet(samples[0]), rod_is_wet(samples[1]), rod_is_wet(samples[2])});
-  tank.probe->set_value(0, level ? *level : NAN, now);
+  std::array<bool, MAX_CONTACTS> wet{};
+  for (size_t i = 0; i < count; i++) wet[i] = contact_is_wet(samples[i]);
+  tank.probe->set_value(0, contacts_level(std::span(wet).first(count)).value_or(NAN), millis());
 }
 
 void CamperIo::gps_tick_(uint32_t now) {

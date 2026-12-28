@@ -31,6 +31,8 @@ views:
             name: Solar
           - entity: sensor.camper_fresh_water_fresh_water
             name: Water
+          - entity: sensor.camper_waste_water_waste_water
+            name: Waste
           - entity: sensor.camper_gas_gas
             name: Gas
           - entity: sensor.camper_temperatures_inside

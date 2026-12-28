@@ -11,24 +11,34 @@
 
 using namespace camper;
 
-// ---- Tank rods --------------------------------------------------------------
+// ---- Tanks ------------------------------------------------------------------
 
-TEST(Tank, EveryRodCombination) {
-  EXPECT_EQ(tank_level({false, false, false}), 0);
-  EXPECT_EQ(tank_level({true, false, false}), 33);
-  EXPECT_EQ(tank_level({true, true, false}), 67);
-  EXPECT_EQ(tank_level({true, true, true}), 100);
-  // Water cannot reach a high rod without touching the lower ones.
-  EXPECT_FALSE(tank_level({false, true, false}));
-  EXPECT_FALSE(tank_level({false, false, true}));
-  EXPECT_FALSE(tank_level({false, true, true}));
-  EXPECT_FALSE(tank_level({true, false, true}));
+TEST(Tank, LevelFollowsTheVoltage) {
+  EXPECT_EQ(tank_percent(0, 2.2f), 0);
+  EXPECT_NEAR(*tank_percent(1.1f, 2.2f), 50, 0.01);
+  EXPECT_EQ(tank_percent(2.2f, 2.2f), 100);
+  EXPECT_EQ(tank_percent(2.4f, 2.2f), 100);   // adjusted a little too high
+  EXPECT_EQ(tank_percent(-0.01f, 2.2f), 0);
+  EXPECT_FALSE(tank_percent(3.1f, 2.2f));     // broken wire
+  EXPECT_FALSE(tank_percent(NAN, 2.2f));
 }
-TEST(Tank, RodIsWetOnlyIfBothDirectionsConduct) {
-  EXPECT_TRUE(rod_is_wet({2.5f, 0.8f}));
-  EXPECT_FALSE(rod_is_wet({0.0f, 3.3f}));  // dry
-  EXPECT_FALSE(rod_is_wet({3.3f, 3.3f}));  // wire shorted to plus
-  EXPECT_FALSE(rod_is_wet({0.0f, 0.0f}));  // wire shorted to minus
+TEST(Tank, ContactsGiveFiveSteps) {
+  auto level = [](std::array<bool, 4> wet) { return contacts_level(wet); };
+  EXPECT_EQ(level({false, false, false, false}), 0);
+  EXPECT_EQ(level({true, false, false, false}), 25);
+  EXPECT_EQ(level({true, true, false, false}), 50);
+  EXPECT_EQ(level({true, true, true, false}), 75);
+  EXPECT_EQ(level({true, true, true, true}), 100);
+  // Water cannot reach a high contact without touching the lower ones.
+  EXPECT_FALSE(level({false, true, false, false}));
+  EXPECT_FALSE(level({true, false, true, false}));
+  EXPECT_FALSE(level({false, false, false, true}));
+}
+TEST(Tank, ContactIsWetOnlyIfBothDirectionsConduct) {
+  EXPECT_TRUE(contact_is_wet({2.5f, 0.8f}));
+  EXPECT_FALSE(contact_is_wet({0.0f, 3.3f}));  // dry
+  EXPECT_FALSE(contact_is_wet({3.3f, 3.3f}));  // wire shorted to plus
+  EXPECT_FALSE(contact_is_wet({0.0f, 0.0f}));  // wire shorted to minus
 }
 
 // ---- Temperature, voltage, current -------------------------------------------
@@ -280,7 +290,7 @@ struct AlarmTest : testing::Test {
 };
 TEST_F(AlarmTest, NothingWithoutData) { EXPECT_EQ(update(), 0); }
 TEST_F(AlarmTest, EachAlarmHasItsOwnBit) {
-  camper.waste.set_value(0, 1, 0);
+  camper.waste.set_value(0, 100, 0);
   EXPECT_EQ(update(), alarm_bit(Alarm::WASTE_FULL));
   camper.gas.set_value(0, 10, 0);
   camper.outside.set_value(0, -3, 0);
@@ -295,6 +305,14 @@ TEST_F(AlarmTest, DoesNotFlickerAroundTheLimit) {
   EXPECT_NE(update(), 0);
   camper.gas.set_value(0, 24, 0);
   EXPECT_EQ(update(), 0);
+  camper.waste.set_value(0, 75, 0);
+  EXPECT_EQ(update(), 0);
+  camper.waste.set_value(0, 100, 0);
+  EXPECT_NE(update(), 0);
+  camper.waste.set_value(0, 75, 0);  // the water moves while driving
+  EXPECT_NE(update(), 0);
+  camper.waste.set_value(0, 50, 0);
+  EXPECT_EQ(update(), 0);
   camper.outside.set_value(0, 1.9, 0);
   EXPECT_NE(update(), 0);
   camper.outside.set_value(0, 3, 0);
@@ -303,13 +321,13 @@ TEST_F(AlarmTest, DoesNotFlickerAroundTheLimit) {
   EXPECT_EQ(update(), 0);
 }
 TEST_F(AlarmTest, ALostSensorIsNoAllClear) {
-  camper.waste.set_value(0, 1, 0);
+  camper.waste.set_value(0, 100, 0);
   update();
   camper.waste.set_fault(0, 0);
   EXPECT_EQ(update(), alarm_bit(Alarm::WASTE_FULL));
 }
 TEST_F(AlarmTest, DisabledProbesAndFeaturesRaiseNothing) {
-  camper.waste.set_value(0, 1, 0);
+  camper.waste.set_value(0, 100, 0);
   camper.outside.set_value(0, -5, 0);
   camper.battery.set_value(0, 11.9, 0);
   update();

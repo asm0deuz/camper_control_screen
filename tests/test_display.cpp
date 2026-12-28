@@ -322,10 +322,10 @@ TEST_F(DisplayTest, EveryPageStaysInItsPlace) {
 }
 TEST_F(DisplayTest, HomeShowsValuesAndFaults) {
   camper.battery.set_value(0, 12.85, now);
-  camper.waste.set_value(0, 1, now);
+  camper.waste.set_value(0, 100, now);
   camper.gas.set_fault(0, now);
   EXPECT_TRUE(shows("12.85 V"));
-  EXPECT_TRUE(shows("Full"));
+  EXPECT_TRUE(shows("100 %"));
   EXPECT_TRUE(shows("Check wiring"));
   EXPECT_TRUE(shows("No data"));
   now += 200000;

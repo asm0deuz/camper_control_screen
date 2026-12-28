@@ -58,12 +58,12 @@ class EspFlashArea : public FlashArea {
   const esp_partition_t *partition_ = nullptr;
 };
 
-/// A tank measured with steel rods. See RodSample in sensors.h for the circuit.
-struct RodTank {
+/// A tank with metal contacts at several heights. See ContactSample in sensors.h for the circuit.
+struct ContactTank {
   ValueProbe *probe;
-  esphome::GPIOPin *common;  // output A, on the common rod
-  esphome::GPIOPin *drive;   // output B, through 47 kOhm to every other rod
-  std::vector<esphome::voltage_sampler::VoltageSampler *> rods;  // lowest rod first
+  esphome::GPIOPin *common;  // output A, on the common contact
+  esphome::GPIOPin *drive;   // output B, through 47 kOhm to every other contact
+  std::vector<esphome::voltage_sampler::VoltageSampler *> contacts;  // lowest first, at most 4
 };
 
 class CamperIo : public esphome::Component {
@@ -74,8 +74,8 @@ class CamperIo : public esphome::Component {
   /// Read this component whenever the probe is due.
   void add_poll(ValueProbe *probe, esphome::PollingComponent *component);
   void connect_sensor(ValueProbe *probe, uint8_t channel, esphome::sensor::Sensor *sensor);
-  void add_rod_tank(ValueProbe *probe, esphome::GPIOPin *common, esphome::GPIOPin *drive,
-                    std::initializer_list<esphome::voltage_sampler::VoltageSampler *> rods);
+  void add_contact_tank(ValueProbe *probe, esphome::GPIOPin *common, esphome::GPIOPin *drive,
+                    std::initializer_list<esphome::voltage_sampler::VoltageSampler *> contacts);
   void set_main_input(esphome::binary_sensor::BinarySensor *input) { main_input_ = input; }
   void set_display_uart(esphome::uart::UARTComponent *uart) { display_uart_ = uart; }
   void set_pump_pin(esphome::GPIOPin *pin) { pump_pin_ = pin; }
@@ -101,7 +101,7 @@ class CamperIo : public esphome::Component {
   static constexpr uint32_t UPDATE_CHECK_MS = 86400000;
 
   void apply_settings_();
-  void read_rods_(const RodTank &tank);
+  void read_contacts_(const ContactTank &tank);
   void gps_tick_(uint32_t now);
   void every_second_(uint32_t now);
   void every_minute_(uint32_t now);
@@ -128,7 +128,7 @@ class CamperIo : public esphome::Component {
   std::vector<DailyYield> yields_;  // one per probe, only used for solar
 
   ReadPlan plan_;
-  std::vector<RodTank> tanks_;
+  std::vector<ContactTank> tanks_;
   esphome::uart::UARTComponent *display_uart_ = nullptr;
   esphome::binary_sensor::BinarySensor *main_input_ = nullptr;
   esphome::GPIOPin *pump_pin_ = nullptr;

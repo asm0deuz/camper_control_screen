@@ -1,25 +1,31 @@
-# fresh-tank.yaml - probe 4: fresh water, CBE rod probe with four rods.
+# fresh-tank.yaml - probe 4: fresh water, Votronic tank electrode 12-24 K (5543).
 #
-# Rod 0 (common) goes to `common_pin`. Rods 1 to 3 (1/3, 2/3, full) each go to their
-# own ADC pin and through 47 kOhm to `drive_pin`. Put 1 kOhm in series with every rod
-# to protect the pins. Disconnect the MT214 display: both circuits would interfere.
+# Measures the height of the water electronically and reports it as 0 to 2.2 V for 0 to
+# 100 % (Votronic manual 5543, 01/2026). Works the same for the longer types 15-50 K and
+# 25-75 K. Set the tank height on the electrode itself. Wiring: docs/wiring.md.
+
+substitutions:
+  # TODO(survey): voltage on GPIO4 with a full tank, if the panel does not show 100 %.
+  fresh_full_volt: "2.2"
 
 sensor:
-  # Only sampled by camper_io, during the two short pulses of a measurement.
-  - {platform: adc, id: fresh_rod_1, pin: GPIO4, attenuation: 12db, update_interval: never}
-  - {platform: adc, id: fresh_rod_2, pin: GPIO5, attenuation: 12db, update_interval: never}
-  - {platform: adc, id: fresh_rod_3, pin: GPIO6, attenuation: 12db, update_interval: never}
+  - platform: adc
+    id: fresh_level
+    pin: GPIO4
+    attenuation: 12db  # measures up to about 3.1 V
+    samples: 16
+    update_interval: never  # read by camper_io, see `schedule` below
+    unit_of_measurement: "%"
+    filters:
+      - lambda: |-
+          // A broken wire gives no level, and so a fault on the panel.
+          return camper::tank_percent(x, ${fresh_full_volt}).value_or(NAN);
 
 camper_io:
   probes:
-    - id: fresh_tank
-      number: 4
+    - number: 4
       name: Fresh water
       schedule: tank
+      poll: [fresh_level]
       channels:
-        - {name: Fresh water, quantity: level, role: fresh_level, min: 0, max: 100, on_home: true}
-  rod_tanks:
-    - probe: fresh_tank
-      common_pin: GPIO38
-      drive_pin: GPIO39
-      rods: [fresh_rod_1, fresh_rod_2, fresh_rod_3]  # lowest rod first
+        - {name: Fresh water, quantity: level, role: fresh_level, min: 0, max: 100, on_home: true, sensor: fresh_level}

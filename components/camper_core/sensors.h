@@ -1,43 +1,56 @@
 // sensors.h - turns raw electrical measurements into useful values.
 //
-// Used by: camper_io. Covers the CBE tank rods, resistive temperature probes
+// Used by: camper_io. Covers the tank probes, resistive temperature probes
 // and voltage dividers. Pure functions, so every case is unit tested.
 #pragma once
 
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <optional>
+#include <span>
 
 namespace camper {
 
-// ---------------------------------------------------------------- tank rods ---
+// ---------------------------------------------------------------- tanks ---
 
-/// Voltages seen on one rod during the two halves of a measurement, in volts.
+/// Voltages seen on one contact in the tank during the two halves of a measurement, in volts.
 ///
-/// Circuit: the common rod goes to output A. Each other rod goes to an ADC pin
+/// Circuit: the common contact goes to output A. Each other contact goes to an ADC pin
 /// and through a 47 kOhm resistor to output B. First A is high and B low, then
-/// the reverse. The current changes direction, so the rods do not corrode.
-struct RodSample {
+/// the reverse. The current changes direction, so the contacts do not corrode.
+struct ContactSample {
   float a_high;  // A = 3.3 V, B = 0 V: about 0 V when dry, rises when wet
   float b_high;  // A = 0 V, B = 3.3 V: about 3.3 V when dry, falls when wet
 };
 
-/// True if water connects the rod to the common rod. Both halves must agree, so
+/// True if water connects the contact to the common one. Both halves must agree, so
 /// a wire that is merely shorted to plus or minus never counts as wet.
 /// supply: voltage of the outputs. threshold: minimum change, in volts.
 /// TODO(survey): check the 0.6 V threshold in a bucket with the real water.
-inline bool rod_is_wet(const RodSample &s, float supply = 3.3f, float threshold = 0.6f) {
+inline bool contact_is_wet(const ContactSample &s, float supply = 3.3f, float threshold = 0.6f) {
   return s.a_high > threshold && s.b_high < supply - threshold;
 }
 
-/// Fresh water level in % from the three CBE rods, lowest first (manual MT214:
-/// rod 1 = 1/3, rod 2 = 2/3, rod 3 = full). 0 means "reserve": below rod 1.
-/// Nothing is returned for an impossible combination, such as the top rod wet
-/// while a lower one is dry: a broken wire or a dirty probe.
-inline std::optional<float> tank_level(const std::array<bool, 3> &wet) {
-  if ((wet[1] && !wet[0]) || (wet[2] && !wet[1])) return std::nullopt;
-  const int count = wet[0] + wet[1] + wet[2];
-  return std::roundf(count * 100.0f / 3.0f);
+/// Level in % from contacts at equal distances, lowest first, the last one at 100 %.
+/// Nothing is returned for an impossible combination, such as a high contact wet while a
+/// lower one is dry: a broken wire or a dirty contact.
+inline std::optional<float> contacts_level(std::span<const bool> wet) {
+  size_t count = 0;
+  while (count < wet.size() && wet[count]) count++;
+  for (size_t i = count; i < wet.size(); i++) {
+    if (wet[i]) return std::nullopt;
+  }
+  return 100.0f * static_cast<float>(count) / static_cast<float>(wet.size());
+}
+
+/// Level in % from a probe whose voltage rises evenly with the water, 0 V = empty.
+/// full: volts at 100 %. A little more is still "full". Nothing is returned for clearly
+/// more: that is a broken wire, which a resistor to 3.3 V pulls up on purpose.
+inline std::optional<float> tank_percent(float volts, float full) {
+  constexpr float BROKEN = 1.2f;  // times full
+  if (!(volts <= full * BROKEN)) return std::nullopt;  // also true for NaN
+  return std::clamp(volts / full, 0.0f, 1.0f) * 100.0f;
 }
 
 // -------------------------------------------------------- resistive sensors ---

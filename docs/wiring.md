@@ -21,10 +21,9 @@ pin 2. It has no connection to the electronics. Test it first, with the panel un
 
 | GPIO | Goes to | Notes |
 |---|---|---|
-| 4, 5, 6 | Fresh water rods 1/3, 2/3, full | See below |
-| 38, 39 | Fresh water common rod, drive | |
-| 7 | Waste water, second screw | |
-| 40, 41 | Waste water first screw, drive | |
+| 4 | Fresh water signal | Votronic electrode, see below |
+| 5, 6, 7, 2 | Waste water contacts 25, 50, 75, 100 % | See below |
+| 40, 41 | Waste water common wire, drive | |
 | 8, 9 | I2C data, clock | ADS1115 (0x48), INA226 (0x40), 3.3 V |
 | 10 | Plug pin 5 | 100 k to the plug, 27 k to minus |
 | 11 | Pump switch, optional | 10 k to minus. Not fitted today |
@@ -43,16 +42,55 @@ pin 2. It has no connection to the electronics. Test it first, with the panel un
 
 Put 100 nF from each input to minus, and a surge protection diode on the 12 V supply.
 
-### Tank probes
+### Fresh water: Votronic tank electrode 12-24 K
+
+| Wire | Function | Goes to |
+|---|---|---|
+| White | Supply, 7 to 32 V, 4 to 7 mA | 12 V of the panel, after the 1 A fuse. **Not** 5 V or 3.3 V |
+| Green | Signal, 0 to 2.2 V | GPIO4, through the resistors below |
+| Brown | Minus | Minus of the panel |
 
 ```
-common pin --- 1k --- rod 0 (common)
-rod n      --- 1k --+-- ADC pin
-                    +-- 47k --- drive pin
+green --- 10k --+-- GPIO4
+                +-- 1M ---- 3.3 V    makes a broken wire a fault instead of "empty"
+                +-- 100 nF - minus
 ```
 
-The board sends two short pulses in opposite directions, so the rods do not corrode.
-Disconnect the CBE MT214 display from the probes: both circuits would interfere.
+- The 10 k resistor protects the board if the signal ever carries 12 V. The Votronic manual
+  suggests touching the green wire to plus as a test: do not do that here.
+- Disconnect any Votronic tank display from this electrode.
+- Set the tank height on the electrode. For the best result, fill the tank and turn the
+  adjuster until the panel has only just reached 100 %. Press "Read tanks every" down to
+  1 min in Settings > Power while adjusting.
+- TODO(survey): pull the green wire off once and check that the panel shows a fault, and
+  that an empty tank shows about 0 %.
+
+Source: [Votronic manual 5543](https://www.votronic.de/tankgeber/tankelektrode-14-24-k-und-15-50-k/), 01/2026.
+
+### Waste water: four contacts at 25, 50, 75 and 100 %
+
+```
+GPIO40 (common) --- 1k --- common wire
+each contact    --- 1k --+-- its own pin: GPIO5, 6, 7, 2 from the lowest to the highest
+                         +-- 47k --- GPIO41 (drive), the same for all four
+```
+
+The board sends two short pulses in opposite directions, so the contacts do not corrode.
+Disconnect the old display from this probe: both circuits would interfere.
+
+**TODO(survey): do not connect this probe yet.** The tank has 4 rods in its side, and the old
+panel sends 12 V through the water. It is not known where that current returns. Unplug the
+old display, count the wires, check that no wire carries a voltage, then measure the
+resistance between the lowest rod and the camper's minus with some water in the tank:
+
+| Found | Shows | To do |
+|---|---|---|
+| A separate fifth wire is the common one | 0, 25, 50, 75, 100 % | Nothing: the circuit above |
+| The lowest rod is the common one | 0, 33, 67, 100 % | Lowest rod to GPIO40; keep only three `contacts` in `packages/probes/waste-tank.yaml` |
+| The water is connected to minus | 0, 25, 50, 75, 100 % | Change circuit and code first: this one would always show 0 % |
+
+If a high contact is wet while a lower one is dry, the panel shows "Check wiring" instead of
+a level. Dirt on a contact can cause this too: rinse the tank.
 
 ## Nextion display
 

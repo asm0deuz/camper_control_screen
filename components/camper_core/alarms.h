@@ -51,6 +51,9 @@ class AlarmMonitor {
   static constexpr double FROST_C = 2.0;        // warn a little before water freezes
   static constexpr double FROST_CLEAR_C = 3.5;  // margins below stop flickering
   static constexpr double GAS_CLEAR_PERCENT = 3.0;
+  // The probe only knows steps of 25 %. Water that moves while driving may show 75 % for a
+  // moment, so the warning stays until the tank is clearly emptier.
+  static constexpr double WASTE_FULL_PERCENT = 95.0, WASTE_CLEAR_PERCENT = 60.0;
 
   uint16_t update(const ProbeRegistry &registry, const Settings &settings, uint32_t now_ms) {
     const BatteryCheck battery = check_battery(registry, settings, now_ms);
@@ -61,7 +64,8 @@ class AlarmMonitor {
       set_(Alarm::LOW_BATTERY, false);
     }
 
-    check_(registry, Role::WASTE_FULL, Alarm::WASTE_FULL, now_ms, [](double v, bool) { return v >= 0.5; });
+    check_(registry, Role::WASTE_LEVEL, Alarm::WASTE_FULL, now_ms,
+           [](double v, bool on) { return v > (on ? WASTE_CLEAR_PERCENT : WASTE_FULL_PERCENT); });
 
     const double gas_limit = settings.get(SettingId::LOW_GAS_PERCENT);
     check_(registry, Role::GAS_LEVEL, Alarm::LOW_GAS, now_ms,

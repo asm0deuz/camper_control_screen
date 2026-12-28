@@ -1,9 +1,17 @@
-# waste-tank.yaml - probe 5: waste water, CBE SS/P probe with two screws.
+# waste-tank.yaml - probe 5: waste water, four contacts at 25, 50, 75 and 100 %.
 #
-# Wired like one rod of fresh-tank.yaml. It only knows "full" and "not full".
+# The water connects a contact to the common wire. So there are five values: 0 (below the
+# lowest contact), 25, 50, 75 and 100 %. Wiring: docs/wiring.md.
+#
+# TODO(survey): do not connect it yet. This file expects a separate common wire, but the
+# tank has 4 rods and the way back of the current is not known. See docs/wiring.md.
 
 sensor:
-  - {platform: adc, id: waste_rod, pin: GPIO7, attenuation: 12db, update_interval: never}
+  # Only sampled by camper_io, during the two short pulses of a measurement.
+  - {platform: adc, id: waste_25, pin: GPIO5, attenuation: 12db, update_interval: never}
+  - {platform: adc, id: waste_50, pin: GPIO6, attenuation: 12db, update_interval: never}
+  - {platform: adc, id: waste_75, pin: GPIO7, attenuation: 12db, update_interval: never}
+  - {platform: adc, id: waste_100, pin: GPIO2, attenuation: 12db, update_interval: never}
 
 camper_io:
   probes:
@@ -12,9 +20,9 @@ camper_io:
       name: Waste water
       schedule: tank
       channels:
-        - {name: Waste full, quantity: contact, role: waste_full, min: 0, max: 1, on_home: true}
-  rod_tanks:
+        - {name: Waste water, quantity: level, role: waste_level, min: 0, max: 100, on_home: true}
+  contact_tanks:
     - probe: waste_tank
       common_pin: GPIO40
       drive_pin: GPIO41
-      rods: [waste_rod]
+      contacts: [waste_25, waste_50, waste_75, waste_100]  # lowest contact first

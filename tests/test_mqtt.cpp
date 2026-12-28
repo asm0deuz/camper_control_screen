@@ -41,10 +41,17 @@ TEST_F(MqttTest, EveryEnabledProbeIsOfferedAndDisabledOnesAreRemoved) {
   EXPECT_NE(battery->payload.find("\"unit_of_measurement\":\"V\""), std::string::npos);
   EXPECT_NE(battery->payload.find("\"expire_after\":900"), std::string::npos);
   EXPECT_NE(find(all, "/p2c1/")->payload.find("total_increasing"), std::string::npos);
-  EXPECT_NE(find(all, "binary_sensor/camper/p4c0/"), nullptr);
+  EXPECT_NE(find(all, "/sensor/camper/p4c0/"), nullptr);  // the waste tank, in %
   EXPECT_EQ(find(all, "/p5c0/")->payload, "");
   EXPECT_EQ(find(all, "/pump/")->payload, "");
   EXPECT_NE(find(all, "/main/")->payload, "");
+}
+TEST_F(MqttTest, AYesOrNoValueIsABinarySensor) {
+  static constexpr Channel DOOR[] = {{"Door", Quantity::CONTACT, Role::NONE, 0, 1}};
+  ValueProbe door{{20, "Door"}, DOOR};
+  registry.add(&door);
+  const auto all = discovery_messages(registry, options);
+  EXPECT_NE(find(all, "/binary_sensor/camper/p20c0/"), nullptr);
 }
 TEST_F(MqttTest, StateHasNoOldOrFaultyValues) {
   camper.battery.set_value(0, 12.849, now);

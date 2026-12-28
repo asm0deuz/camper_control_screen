@@ -29,7 +29,7 @@ struct Simulator {
     add({2, "EBL current"}, {{"EBL current", Q::CURRENT, R::NONE, -100, 100}}, {-3.4});
     add({3, "Temperatures"}, {{"Inside", Q::TEMPERATURE, R::INSIDE_TEMPERATURE, -40, 80, true}, {"Outside", Q::TEMPERATURE, R::OUTSIDE_TEMPERATURE, -40, 80, true}}, {23.4, 27.8});
     add({4, "Fresh water"}, {{"Fresh water", Q::LEVEL, R::FRESH_LEVEL, 0, 100, true}}, {67});
-    add({5, "Waste water"}, {{"Waste full", Q::CONTACT, R::WASTE_FULL, 0, 1, true}}, {0});
+    add({5, "Waste water"}, {{"Waste water", Q::LEVEL, R::WASTE_LEVEL, 0, 100, true}}, {50});
     add({6, "GPS"}, {{"Latitude", Q::LATITUDE, R::POSITION_LATITUDE, -90, 90, false, false}, {"Longitude", Q::LONGITUDE, R::POSITION_LONGITUDE, -180, 180, false, false}, {"Speed", Q::SPEED, R::GPS_SPEED, 0, 200, false, false}, {"Satellites", Q::COUNT, R::NONE, 0, 60, false, false}}, {45.83260, 6.86520, 0, 11});
     add({7, "Gas", Transport::BLUETOOTH}, {{"Gas", Q::LEVEL, R::GAS_LEVEL, 0, 100, true}, {"Sensor battery", Q::LEVEL, R::NONE, 0, 100, false, false}}, {54, 88});
     add({8, "Solar MPPT", Transport::BLUETOOTH}, {{"Solar power", Q::POWER, R::SOLAR_POWER, 0, 2000, true}, {"Yield today", Q::ENERGY, R::SOLAR_YIELD_TODAY, 0, 50}, {"Voltage", Q::VOLTAGE, R::NONE, 0, 70}, {"Current", Q::CURRENT, R::NONE, -10, 100}, {"State", Q::STATE, R::NONE, 0, 255, false, false}}, {186, 0.62, 13.21, 14.1, 4});
@@ -181,7 +181,7 @@ int main() {
   s.panel.state.update = UpdateState::AVAILABLE;
   s.panel.state.new_firmware = "0.3.0";
   s.save("18-updates");
-  s.values[5] = {1};          // waste tank full
+  s.values[5] = {100};        // waste tank full
   s.values[7] = {12, 88};     // gas low
   s.values[3] = {23.4, NAN};  // broken outside probe
   s.registry.set_enabled(9, false);

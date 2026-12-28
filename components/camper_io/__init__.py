@@ -45,7 +45,7 @@ QUANTITIES = {
 }
 ROLES = {
     n.lower(): getattr(Role, n)
-    for n in "NONE LEISURE_VOLTAGE STARTER_VOLTAGE FRESH_LEVEL WASTE_FULL GAS_LEVEL "
+    for n in "NONE LEISURE_VOLTAGE STARTER_VOLTAGE FRESH_LEVEL WASTE_LEVEL GAS_LEVEL "
     "INSIDE_TEMPERATURE OUTSIDE_TEMPERATURE SOLAR_POWER SOLAR_YIELD_TODAY "
     "POSITION_LATITUDE POSITION_LONGITUDE GPS_SPEED BATTERY_LEVEL".split()
 }
@@ -70,11 +70,11 @@ CONF_HISTORY = "history"
 CONF_SCHEDULE = "schedule"
 CONF_POLL = "poll"
 CONF_ENABLED = "enabled_by_default"
-CONF_ROD_TANKS = "rod_tanks"
+CONF_CONTACT_TANKS = "contact_tanks"
 CONF_PROBE = "probe"
 CONF_COMMON_PIN = "common_pin"
 CONF_DRIVE_PIN = "drive_pin"
-CONF_RODS = "rods"
+CONF_CONTACTS = "contacts"
 CONF_MAIN_INPUT = "main_input"
 CONF_PUMP_PIN = "pump_pin"
 CONF_BUZZER_PIN = "buzzer_pin"
@@ -96,7 +96,7 @@ CHANNEL_SCHEMA = cv.Schema(
         cv.Required(CONF_MAX): cv.float_,
         cv.Optional(CONF_ON_HOME, default=False): cv.boolean,
         cv.Optional(CONF_HISTORY, default=True): cv.boolean,
-        # Leave out for channels that C++ fills, such as tanks with rods and GPS.
+        # Leave out for channels that C++ fills, such as tanks with contacts and GPS.
         cv.Optional(CONF_SENSOR): cv.use_id(sensor.Sensor),
     }
 )
@@ -119,15 +119,15 @@ PROBE_SCHEMA = cv.Schema(
     }
 )
 
-ROD_TANK_SCHEMA = cv.Schema(
+CONTACT_TANK_SCHEMA = cv.Schema(
     {
         cv.Required(CONF_PROBE): cv.use_id(ValueProbe),
         cv.Required(CONF_COMMON_PIN): pins.gpio_output_pin_schema,
         cv.Required(CONF_DRIVE_PIN): pins.gpio_output_pin_schema,
-        # 3 rods: level in %. 1 rod: a contact that is wet or dry.
-        cv.Required(CONF_RODS): cv.All(
+        # Lowest first, at equal distances, the last one at 100 %.
+        cv.Required(CONF_CONTACTS): cv.All(
             cv.ensure_list(cv.use_id(voltage_sampler.VoltageSampler)),
-            cv.Any(cv.Length(min=1, max=1), cv.Length(min=3, max=3)),
+            cv.Length(min=1, max=4),
         ),
     }
 )
@@ -152,7 +152,7 @@ CONFIG_SCHEMA = cv.All(
             cv.GenerateID(): cv.declare_id(CamperIo),
             cv.Required(CONF_VERSION): cv.All(cv.string_strict, cv.Length(max=16)),
             cv.Optional(CONF_PROBES, default=[]): cv.ensure_list(PROBE_SCHEMA),
-            cv.Optional(CONF_ROD_TANKS, default=[]): cv.ensure_list(ROD_TANK_SCHEMA),
+            cv.Optional(CONF_CONTACT_TANKS, default=[]): cv.ensure_list(CONTACT_TANK_SCHEMA),
             cv.Required(CONF_MAIN_INPUT): cv.use_id(binary_sensor.BinarySensor),
             cv.Required(CONF_PUMP_PIN): pins.gpio_output_pin_schema,
             cv.Required(CONF_BUZZER_PIN): pins.gpio_output_pin_schema,
@@ -212,14 +212,14 @@ async def to_code(config):
                     )
                 )
 
-    for tank in config[CONF_ROD_TANKS]:
+    for tank in config[CONF_CONTACT_TANKS]:
         cg.add(
-            var.add_rod_tank(
+            var.add_contact_tank(
                 await cg.get_variable(tank[CONF_PROBE]),
                 await cg.gpio_pin_expression(tank[CONF_COMMON_PIN]),
                 await cg.gpio_pin_expression(tank[CONF_DRIVE_PIN]),
                 cg.ArrayInitializer(
-                    *[await cg.get_variable(r) for r in tank[CONF_RODS]]
+                    *[await cg.get_variable(c) for c in tank[CONF_CONTACTS]]
                 ),
             )
         )
